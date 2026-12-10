@@ -114,8 +114,8 @@ Ask the owner these before writing code:
    only has subscriptions today.
 3. **Trials, quantities or seats, coupons:** needed now, or later?
 4. **Conformance test kit:** a separate package (`ArturRios.Billing.Testing`), or a folder each provider copies?
-5. **Repo visibility:** the other `dotnet-*` repos are public with GitHub mirrors and NuGet.org packages. These were
-   created **private** on Forgejo. Make them public when the first version ships?
+5. **NuGet.org:** the other `dotnet-*` packages are published there. Publish these from the first version, or only
+   once Heimdall has moved onto them? (The repos are public on Forgejo, with GitHub mirrors, like the others.)
 6. **Order of work:** extract first and move Heimdall onto the packages, then add Polar and Stripe? That is the
    suggested order below.
 
