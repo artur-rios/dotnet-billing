@@ -25,5 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   package calls first on every creating or changing call.
 - Billing off: `NullBillingProvider`, named `none`, answers Unavailable to every call and reads every webhook as
   Invalid, and `services.AddNullBilling()` registers it as the `IBillingProvider` singleton. It needs no setting.
+- `PrefixedSettings`, which reads a provider package's settings as `{PREFIX}_{NAME}` through the app's read
+  function, trimmed: `Required` fails start-up with an `InvalidOperationException` naming the missing setting in
+  full, `Optional` answers null, and `Invalid` creates the failure for a malformed setting, naming it and the form
+  expected but never its value.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
