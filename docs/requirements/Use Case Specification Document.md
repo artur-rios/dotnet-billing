@@ -401,7 +401,7 @@ graph LR
 | **Description** | The engine prepares a card entry, the customer types a card into the company's own fields in the browser, and the engine confirms it by the entry token: paying (Pay), paying and saving the card (PayAndSave), or only saving it (Save). |
 | **Preconditions** | The gateway implements `ICardGateway`; the engine knows the amount, currency, mode and its reference. |
 | **Postconditions** | A payment exists at the company, a card is saved there, or both; the engine holds only tokens, brand, last four digits, expiry and issuing country. |
-| **Requirements** | FR-GC-02, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18 |
+| **Requirements** | FR-GC-02, FR-GC-09, FR-GC-11, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18, FR-GO-20, FR-GO-21, FR-GN-06 |
 
 **Main Flow**
 
@@ -415,8 +415,8 @@ graph LR
    idempotency key.
 5. The gateway reads the card's issuing country from the company, checks it against the currency
    (BR-37), and asks the company to confirm.
-6. The company confirms; the result is Succeeded with a `CardConfirmation` holding the payment (Pay), the
-   payment and the saved method (PayAndSave), or the saved method (Save).
+6. The company confirms; the result is Succeeded with a `CardConfirmation` holding its `ConfirmationId` and
+   the payment (Pay), the payment and the saved method (PayAndSave), or the saved method (Save).
 
 **Alternative Flows**
 
@@ -427,9 +427,10 @@ graph LR
 | AF-03 | The reference, the entry token or the idempotency key is missing, or too long. | Declined with the matching `billing.` code, before any call. |
 | AF-04 | The card was issued in Brazil and the currency is not BRL. | Declined with `billing.card_currency_mismatch`; the company is not asked to charge it. |
 | AF-05 | The issuer declines the card. | Declined with the company's code (and the issuer's, in the message). |
-| AF-06 | The company asks for 3-D Secure or another customer step. | NeedsCustomer with the customer action and the payment in the NeedsCustomer state; the page runs the step, and the payment is settled by a gateway event or `GetPaymentAsync`. |
-| AF-07 | The company cannot be reached. | Unavailable; the engine may retry with the same idempotency key, or fall back to another company. |
+| AF-06 | The company asks for 3-D Secure or another customer step. | NeedsCustomer with the customer action and a pending `CardConfirmation`: its `ConfirmationId`, the payment in the NeedsCustomer state in Pay and PayAndSave, no saved method yet. The page runs the step; the engine then reads the confirmation back with `GetCardConfirmationAsync`, or learns it from the gateway event (PaymentSucceeded or PaymentFailed, MethodSaved or MethodSaveFailed), and gets the saved method from the complete confirmation. |
+| AF-07 | The company cannot be reached, and the gateway knows the request never reached it. | Unavailable with `OutcomeUnknown` false; the engine may retry, or fall back to another company. |
 | AF-08 | The engine sends the same idempotency key again. | The company answers the first confirmation's result; nothing is charged twice. |
+| AF-09 | The call timed out, or the company failed after it may have acted. | Unavailable with `OutcomeUnknown` true; the engine repeats the confirmation with the same idempotency key, waits for the company's event, or finds the payment by its reference (`FindPaymentAsync`, after the package's documented delay), and takes the card nowhere else until it knows. |
 
 ---
 
@@ -443,7 +444,7 @@ graph LR
 | **Description** | The engine charges a card saved at the company, with the customer absent, for a renewal or an overdue bill. |
 | **Preconditions** | The engine holds a saved method's token and its customer token at this company. |
 | **Postconditions** | A payment exists at the company, Succeeded or Pending, or the engine knows why not. |
-| **Requirements** | FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18 |
+| **Requirements** | FR-GC-09, FR-GC-11, FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18, FR-GO-20 |
 
 **Main Flow**
 
@@ -461,8 +462,9 @@ graph LR
 | AF-01 | The issuer declines the card. | Declined with the company's code; the engine retries on its own schedule, never at another company. |
 | AF-02 | The issuer asks for authentication. | NeedsCustomer with the customer action; the engine asks the customer to pay the bill on-session. |
 | AF-03 | The payment is still Pending. | Succeeded with a Pending payment; a gateway event or `GetPaymentAsync` settles it. |
-| AF-04 | The company cannot be reached. | Unavailable; the engine reads the payment back, or retries with the same idempotency key. |
+| AF-04 | The company cannot be reached, and the gateway knows the request never reached it. | Unavailable with `OutcomeUnknown` false; the engine may retry, or charge the bill's backup method. |
 | AF-05 | A Brazilian card is charged in a currency other than BRL. | Declined with `billing.card_currency_mismatch`, before any charge. |
+| AF-06 | The call timed out, or the company failed after it may have acted. | Unavailable with `OutcomeUnknown` true; the engine settles what happened (the same call with the same idempotency key within the company's key lifetime, the company's event, or `FindPaymentAsync` by its reference) before it charges the backup method or retries under a new key. |
 
 ---
 
@@ -539,7 +541,7 @@ graph LR
 | **Description** | The engine reads a payment's current state, before retrying it or when a notification is late, and removes a saved method at the company when the customer removes it or their data is erased. |
 | **Preconditions** | The engine holds the payment id, or the method's token. |
 | **Postconditions** | The engine knows the payment's state, or the method no longer exists at the company. |
-| **Requirements** | FR-GO-13, FR-GO-14 |
+| **Requirements** | FR-GO-13, FR-GO-14, FR-GO-20 |
 
 **Main Flow**
 
@@ -554,6 +556,7 @@ graph LR
 | AF-01 | The company does not know the payment id. | Declined with the company's code. |
 | AF-02 | The company no longer holds the method. | Succeeded with false. |
 | AF-03 | The company cannot be reached. | Unavailable. |
+| AF-04 | The engine holds only its reference, after an unknown outcome. | `FindPaymentAsync` answers the payment the company holds under that reference, or null; a null before the package's documented delay settles nothing. |
 
 ---
 
@@ -587,6 +590,7 @@ graph LR
 | AF-02 | The notification verifies but is of a kind the contract does not map. | Ignored. |
 | AF-03 | The company signs nothing and cannot be reached to read the object back. | Unavailable; the engine answers so the company resends. |
 | AF-04 | The company sends the same event again. | Accepted again with the same event id; the engine applies it once. |
+| AF-05 | The notification is about a dispute. | Accepted with a Dispute event naming the disputed payment, the dispute's id in `DisputeId` (BR-46). |
 
 ---
 
@@ -603,11 +607,11 @@ graph LR
 | UC-07: Authenticate webhooks safely | FR-WH-01 to FR-WH-06 |
 | UC-08: Run with billing off | FR-NB-01 to FR-NB-05 |
 | UC-09: Describe a gateway and check its credentials | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GC-18 to FR-GC-21, FR-GO-15 |
-| UC-10: Take a card in the company's fields | FR-GC-02, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18 |
-| UC-11: Charge a saved method | FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18 |
+| UC-10: Take a card in the company's fields | FR-GC-02, FR-GC-09, FR-GC-11, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18, FR-GO-20, FR-GO-21, FR-GN-06 |
+| UC-11: Charge a saved method | FR-GC-09, FR-GC-11, FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18, FR-GO-20 |
 | UC-12: Start a Pix payment | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |
 | UC-13: Refund a payment | FR-GC-15, FR-GO-11, FR-GO-12, FR-GO-17 |
-| UC-14: Read a payment and remove a saved method | FR-GO-13, FR-GO-14 |
+| UC-14: Read a payment and remove a saved method | FR-GO-13, FR-GO-14, FR-GO-20 |
 | UC-15: Read a company's notification | FR-GN-01 to FR-GN-08 |
 
 ---

@@ -52,7 +52,8 @@ or a **gateway package** behaves as its contract says is tested by the conforman
 Deliberately **not** tested: records with no rule of their own (plain data holders such as
 `CheckoutStatus` or `ProviderSubscription`), beyond what another test already exercises, and the XML
 documentation required by FR-CO-07 to FR-CO-12, FR-GC-10 to FR-GC-12, FR-GC-17, FR-GO-03 to FR-GO-05,
-FR-GO-08, FR-GO-10, FR-GO-11, FR-GO-13 to FR-GO-18 and FR-GN-04 to FR-GN-08, which is checked in review.
+FR-GO-08, FR-GO-10, FR-GO-11, FR-GO-13 to FR-GO-18, FR-GO-20, FR-GO-21 and FR-GN-04 to FR-GN-08, which is checked in
+review.
 The gateway interfaces have no behaviour of their own here: each gateway package's behaviour is the
 conformance kit's to check.
 
