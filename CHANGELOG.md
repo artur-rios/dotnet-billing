@@ -62,5 +62,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `GatewayErrorCodes`, every `billing.` code the gateway contract answers, and `GatewayRequestValidator`, which a
   gateway package calls before its company: `Validate` answers the first failing check's code (reference, token,
   idempotency key, amount, currency) or none, and `AsResult<T>` offers it as a Declined result.
+- Charging a saved card with the customer absent: `IPaymentGateway.ChargeSavedMethodAsync` takes a
+  `SavedMethodCharge` and answers the payment, which may still be Pending, or NeedsCustomer when the issuer asks
+  for authentication. `GatewayRequestValidator` checks the charge's tokens and amount too.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop

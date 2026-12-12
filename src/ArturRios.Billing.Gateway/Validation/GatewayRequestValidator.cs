@@ -42,6 +42,24 @@ public static class GatewayRequestValidator
                ?? Currency(request.Amount, currencies);
     }
 
+    /// <summary>Checks a charge of a saved method.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="currencies">The gateway's <see cref="IPaymentGateway.Currencies"/>.</param>
+    /// <returns>The first failing check's <see cref="GatewayErrorCodes"/> code, or null when the request is valid.</returns>
+    /// <exception cref="ArgumentNullException">The request or the currencies are null.</exception>
+    public static string? Validate(SavedMethodCharge request, IReadOnlySet<string> currencies)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(currencies);
+
+        return Reference(request.Reference)
+               ?? Token(request.MethodToken)
+               ?? Token(request.CustomerToken)
+               ?? IdempotencyKeys.Validate(request.IdempotencyKey)
+               ?? PositiveAmount(request.Amount)
+               ?? Currency(request.Amount, currencies);
+    }
+
     /// <summary>Checks a card entry request, offering a failure as a result the gateway package returns unchanged.</summary>
     /// <typeparam name="T">The value type of the call's result.</typeparam>
     /// <param name="request">The request.</param>
@@ -62,6 +80,17 @@ public static class GatewayRequestValidator
     public static GatewayResult<T>? AsResult<T>(CardConfirmationRequest request, IReadOnlySet<string> currencies) =>
         Declined<T>(Validate(request, currencies));
 
+    /// <summary>
+    /// Checks a charge of a saved method, offering a failure as a result the gateway package returns unchanged.
+    /// </summary>
+    /// <typeparam name="T">The value type of the call's result.</typeparam>
+    /// <param name="request">The request.</param>
+    /// <param name="currencies">The gateway's <see cref="IPaymentGateway.Currencies"/>.</param>
+    /// <returns>Declined with the first failing check's code, or null when the request is valid.</returns>
+    /// <exception cref="ArgumentNullException">The request or the currencies are null.</exception>
+    public static GatewayResult<T>? AsResult<T>(SavedMethodCharge request, IReadOnlySet<string> currencies) =>
+        Declined<T>(Validate(request, currencies));
+
     private static GatewayResult<T>? Declined<T>(string? code) =>
         code is null ? null : GatewayResult<T>.Declined(code);
 
@@ -77,6 +106,9 @@ public static class GatewayRequestValidator
         amount is null || (mode == CardEntryModes.Save ? amount.Amount != 0 : amount.Amount <= 0)
             ? GatewayErrorCodes.AmountInvalid
             : null;
+
+    private static string? PositiveAmount(Money? amount) =>
+        amount is null || amount.Amount <= 0 ? GatewayErrorCodes.AmountInvalid : null;
 
     private static string? Currency(Money amount, IReadOnlySet<string> currencies) =>
         currencies.Contains(amount.CurrencyCode) ? null : GatewayErrorCodes.CurrencyNotSupported;

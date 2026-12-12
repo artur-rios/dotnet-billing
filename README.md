@@ -167,7 +167,7 @@ request is opened.
 | [M-01 — Foundation](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/101) | The repository, solution, test project, CI scripts, `yggdrasil.yml` and documentation site (IR-01 to IR-13). | — | 1 | 1 / 1 closed |
 | [M-02 — The contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/102) | An app can code against `IBillingProvider`, its neutral records, states and results and its checkout requests, and run with billing off. | M-01 | 2 | 2 / 2 closed |
 | [M-03 — Provider building blocks](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/103) | A provider package has everything it shares with the others: reference signing, settings under a prefix, the plan and coupon maps, checkout-request validation, and safe webhook authentication. | M-01, M-02 | 6 | 6 / 6 closed |
-| [M-04 — The payment-gateway contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/131) | A billing engine can code against `IPaymentGateway` and its card and Pix interfaces, with results that tell a decline from a company failure, idempotent money movements, no card data, and verified notifications. | M-01, M-02, M-03 | 7 | 2 / 7 closed |
+| [M-04 — The payment-gateway contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/131) | A billing engine can code against `IPaymentGateway` and its card and Pix interfaces, with results that tell a decline from a company failure, idempotent money movements, no card data, and verified notifications. | M-01, M-02, M-03 | 7 | 3 / 7 closed |
 
 The counts are as of when the milestones were created. The milestone pages on Forgejo are the live
 view.
@@ -204,7 +204,7 @@ view.
 |---|---|---|---|
 | [#11](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/11) | UC-09 — Describe a gateway and check its credentials | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#12](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/12) | UC-10 — Take a card in the company's fields | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
-| [#13](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/13) | UC-11 — Charge a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
+| [#13](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/13) | UC-11 — Charge a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#14](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/14) | UC-12 — Start a Pix payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 | [#15](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/15) | UC-13 — Refund a payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 | [#16](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/16) | UC-14 — Read a payment and remove a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
