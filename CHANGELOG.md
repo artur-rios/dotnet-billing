@@ -29,5 +29,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   function, trimmed: `Required` fails start-up with an `InvalidOperationException` naming the missing setting in
   full, `Optional` answers null, and `Invalid` creates the failure for a malformed setting, naming it and the form
   expected but never its value.
+- `PlanMap`, which reads the setting mapping each plan code and cycle (`code:monthlyId:yearlyId`) and each
+  one-off product code (`code:id`) to the provider's id, and looks them up both ways (`IdFor`, `Find`). It fails
+  start-up on a malformed entry, a repeated code or provider id, or, when the app passes its plan codes, any plan
+  the map lacks or holds beyond them.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
