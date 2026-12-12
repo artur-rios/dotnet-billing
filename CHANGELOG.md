@@ -43,5 +43,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   webhook secret and a versioned label, in a checkout's metadata, and `ReadVerified` reads the reference back only
   when its proof verifies in constant time. `ReferenceProofOptions` lets an app keep its own label and field
   names, so proofs it issued before adopting the library stay valid.
+- Webhook helpers: `SignatureComparison` compares signatures in constant time (`FixedTimeEqualsHex` never
+  throws for a malformed candidate), `WebhookHeaders.From` builds a read-only header dictionary matched in any
+  case, keeping a repeated name's first value, and `WebhookClock.IsWithin` checks a signing time against the
+  `now` the app passes.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
