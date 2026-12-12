@@ -22,7 +22,7 @@ restating them, so that:
 > **Rule:** when a technology choice changes, it changes here first. Other documents link to this one
 > rather than duplicating the detail.
 
-The versions below match the sibling library `dotnet-jwt` as of 2026-12-10, so every `ArturRios.*`
+The versions below match the sibling library `dotnet-jwt` as of 2026-12-12, so every `ArturRios.*`
 library builds on the same toolchain. Renovate (the owner's shared yggdrasil configuration) proposes
 upgrades; an upgrade changes this document in the same pull request.
 
@@ -43,7 +43,7 @@ upgrades; an upgrade changes this document in the same pull request.
 
 | Package | Version | Used by | Role |
 | --- | --- | --- | --- |
-| **Microsoft.Extensions.DependencyInjection.Abstractions** | latest stable at implementation time | `ArturRios.Billing`, `ArturRios.Billing.Gateway` | `IServiceCollection`, for `AddNullBilling` and the providers' registration pattern. |
+| **Microsoft.Extensions.DependencyInjection.Abstractions** | `10.0.16` | `ArturRios.Billing`, `ArturRios.Billing.Gateway` | `IServiceCollection`, for `AddNullBilling` and the providers' registration pattern. |
 | **.NET base class library — `System.Security.Cryptography`** | ships with .NET 10 | `ArturRios.Billing` | HMAC-SHA256 and `CryptographicOperations.FixedTimeEquals`, for the reference proof and signature comparison. |
 
 The package takes no other dependency: it makes no network call, reads no configuration file and
@@ -72,8 +72,8 @@ canonical list of the tools and versions.
 
 | Concern | Technology | Version | How it is used |
 | --- | --- | --- | --- |
-| Test framework | **xUnit v3** (`xunit.v3.mtp-off`) | `4.0.3` | Every test; `[Trait("Category", "Unit")]` on every test class. |
-| Test runner adapter | **xunit.runner.visualstudio** | `4.0.1` | Runs the xUnit v3 tests under `dotnet test`. |
+| Test framework | **xUnit v3** (`xunit.v3.mtp-off`) | `4.0.4` | Every test; `[Trait("Category", "Unit")]` on every test class. |
+| Test runner adapter | **xunit.runner.visualstudio** | `4.0.2` | Runs the xUnit v3 tests under `dotnet test`. |
 | Test SDK | **Microsoft.NET.Test.Sdk** | `18.12.0` | The `dotnet test` host. |
 | Coverage collection | **coverlet.collector** | `10.1.1` | `--collect:"XPlat Code Coverage"` in `ci/coverage.sh`. |
 | Coverage report | **ReportGenerator** (`dotnet-reportgenerator-globaltool`) | `5.6.0` | The HTML report the docs site serves at `/coverage-report/`. |
@@ -110,10 +110,10 @@ canonical list of the tools and versions.
 | Platform | .NET (`net10.0`) | `10` |
 | SDK | .NET SDK | `10.0.404` |
 | Language | C# | `latest` |
-| Library | Microsoft.Extensions.DependencyInjection.Abstractions | latest stable at implementation time |
+| Library | Microsoft.Extensions.DependencyInjection.Abstractions | `10.0.16` |
 | Library | System.Security.Cryptography (base class library) | ships with .NET 10 |
-| Testing | xunit.v3.mtp-off | `4.0.3` |
-| Testing | xunit.runner.visualstudio | `4.0.1` |
+| Testing | xunit.v3.mtp-off | `4.0.4` |
+| Testing | xunit.runner.visualstudio | `4.0.2` |
 | Testing | Microsoft.NET.Test.Sdk | `18.12.0` |
 | Testing | coverlet.collector | `10.1.1` |
 | Testing | ReportGenerator | `5.6.0` |
