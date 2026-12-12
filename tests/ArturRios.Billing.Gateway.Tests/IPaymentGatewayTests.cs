@@ -30,7 +30,12 @@ public class IPaymentGatewayTests
             }.Order(),
             properties);
         Assert.Equal(
-            new[] { $"{typeof(Task<GatewayResult<bool>>)} CheckCredentialsAsync({typeof(CancellationToken)})" }.Order(),
+            new[]
+            {
+                $"{typeof(Task<GatewayResult<bool>>)} CheckCredentialsAsync({typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<GatewayPayment>>)} ChargeSavedMethodAsync({typeof(SavedMethodCharge)}, " +
+                $"{typeof(CancellationToken)})"
+            }.Order(),
             methods);
     }
 

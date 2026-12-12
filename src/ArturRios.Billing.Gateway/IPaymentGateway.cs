@@ -46,4 +46,33 @@ public interface IPaymentGateway
     /// them, and Unavailable when it cannot be reached.
     /// </returns>
     Task<GatewayResult<bool>> CheckCredentialsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Charges a saved method with the customer absent (off-session), for a renewal or an overdue bill.
+    /// </summary>
+    /// <remarks>
+    /// Before it asks the company to charge, the gateway package checks the method's issuing country against the
+    /// currency, answering Declined with <see cref="GatewayErrorCodes.CardCurrencyMismatch"/> for a card issued in
+    /// Brazil and a currency other than BRL.
+    /// </remarks>
+    /// <param name="request">
+    /// The method and customer tokens, the amount, the engine's reference and the engine's idempotency key.
+    /// </param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// <para>
+    /// Succeeded with the payment, which may still be Pending: only a gateway event or <c>GetPaymentAsync</c> settles
+    /// a Pending payment.
+    /// </para>
+    /// <para>
+    /// NeedsCustomer, with the company's customer action and the payment in the NeedsCustomer state, when the issuer
+    /// asks for authentication only the customer can give; the engine then asks the customer to pay the bill.
+    /// </para>
+    /// <para>
+    /// Declined with a <see cref="GatewayErrorCodes"/> code, the company's code or the issuer's; the engine retries a
+    /// decline on its own schedule, never at another company. Or Unavailable.
+    /// </para>
+    /// </returns>
+    Task<GatewayResult<GatewayPayment>> ChargeSavedMethodAsync(SavedMethodCharge request,
+        CancellationToken cancellationToken);
 }

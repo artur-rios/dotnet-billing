@@ -40,4 +40,13 @@ internal static class GatewayFixtures
             Reference = "bill-42",
             IdempotencyKey = "confirm-bill-42"
         };
+
+    public static SavedMethodCharge Charge(long amount = 1990, string currency = "BRL") => new()
+    {
+        MethodToken = "pm_1",
+        CustomerToken = "cus_1",
+        Amount = new Money(amount, currency),
+        Reference = "bill-42",
+        IdempotencyKey = "charge-bill-42"
+    };
 }
