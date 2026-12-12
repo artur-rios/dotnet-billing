@@ -41,10 +41,33 @@ The work is reviewed before it advances. Therefore:
   before opening a **pull request**, and before moving to **Done**, stop, show what was done, and
   ask. Do not batch these.
 - **Never merge the pull request, never self-approve, never delete the branch.** Review, merge and
-  branch deletion are human actions. An agent may *prepare and push* the pull request.
+  branch deletion are human actions. An agent may *prepare and push* the pull request. The one
+  exception is a milestone the owner authorizes as a batch (below).
 
 When pausing, summarize what the stage completed, state what comes next, and wait for a clear
 go-ahead.
+
+## The exception: a milestone the owner authorizes as a batch
+
+The owner may authorize a whole milestone at once, naming its issues. For that milestone only, the
+approval gates become checks the implementer must pass, and the implementer carries each use case
+through to the end without stopping:
+
+- Each use case is still loaded fresh, designed, planned test-first, implemented with every
+  alternative flow, and tested until the full suite is green, on its own branch and pull request.
+- Where the owner would have approved, the implementer checks instead: every `AF-xx` maps to a
+  failure path and every cited `FR-xx` exists; every flow is implemented; the suite was run unfiltered
+  and passed.
+- Once the pull request's checks (`branch-policy` and `coverage`) pass on Jenkins, the implementer
+  merges it with a merge commit, deletes the branch, closes the issue, and starts the next use case
+  from an up-to-date `develop`.
+- **The batch stops**, leaving the branch and pull request as they are, when the suite still fails
+  after three fix attempts, a check fails, the merge conflicts, a cited requirement does not exist, or
+  a flow can be read more than one way. Use cases already merged stay merged.
+- A pull request that changes `yggdrasil.yml` or a Jenkinsfile is still the owner's to merge, and
+  nothing is ever force-pushed, self-approved, or merged past a protection.
+
+Outside such a milestone, the golden rule above holds.
 
 ## Workflow overview
 
