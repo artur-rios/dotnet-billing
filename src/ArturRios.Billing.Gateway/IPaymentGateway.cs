@@ -122,4 +122,28 @@ public interface IPaymentGateway
     /// it; or Unavailable.
     /// </returns>
     Task<GatewayResult<bool>> RemoveSavedMethodAsync(string methodToken, CancellationToken cancellationToken);
+
+    /// <summary>Verifies a company's notification and reads it as one neutral event, without acting on it.</summary>
+    /// <remarks>
+    /// <para>
+    /// The body is parsed only after the signature, or the company's equivalent check, verifies against
+    /// <paramref name="now"/>; a missing, malformed, stale or wrong signature is Refused, without throwing. A company
+    /// that signs nothing is verified by reading the named object back from it, and a reading that cannot reach the
+    /// company is Unavailable, so the engine is asked again.
+    /// </para>
+    /// <para>
+    /// A verified notification of a kind <see cref="GatewayEventTypes"/> does not cover is Ignored. Otherwise it is
+    /// Accepted with a <see cref="GatewayEvent"/> carrying the company's own event id, the id of the object it names,
+    /// the reference the engine set on that object when there is one, and the time the company says it occurred. A
+    /// company may send the same event again: it is Accepted again with the same event id, and the engine applies it
+    /// once.
+    /// </para>
+    /// <para>Reading never acts on a notification: the engine applies the event.</para>
+    /// </remarks>
+    /// <param name="notification">The request's headers and body, as received.</param>
+    /// <param name="now">The time to check the signature's age against.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>Accepted with the event, Refused, Ignored or Unavailable.</returns>
+    Task<NotificationResult> ReadNotificationAsync(GatewayNotification notification, DateTimeOffset now,
+        CancellationToken cancellationToken);
 }

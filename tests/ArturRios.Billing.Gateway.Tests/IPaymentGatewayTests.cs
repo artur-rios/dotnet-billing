@@ -42,7 +42,9 @@ public class IPaymentGatewayTests
                 $"{typeof(Task<GatewayResult<GatewayPayment>>)} FindPaymentAsync({typeof(string)}, " +
                 $"{typeof(CancellationToken)})",
                 $"{typeof(Task<GatewayResult<bool>>)} RemoveSavedMethodAsync({typeof(string)}, " +
-                $"{typeof(CancellationToken)})"
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<NotificationResult>)} ReadNotificationAsync({typeof(GatewayNotification)}, " +
+                $"{typeof(DateTimeOffset)}, {typeof(CancellationToken)})"
             }.Order(),
             methods);
     }
