@@ -61,7 +61,7 @@ public interface IPaymentGateway
     /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
     /// <returns>
     /// <para>
-    /// Succeeded with the payment, which may still be Pending: only a gateway event or <c>GetPaymentAsync</c> settles
+    /// Succeeded with the payment, which may still be Pending: only a gateway event or <see cref="GetPaymentAsync"/> settles
     /// a Pending payment.
     /// </para>
     /// <para>
@@ -86,4 +86,40 @@ public interface IPaymentGateway
     /// same idempotency key.
     /// </returns>
     Task<GatewayResult<GatewayRefund>> RefundAsync(RefundRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Reads a payment's current state at the company.</summary>
+    /// <param name="paymentId">The company's payment id.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with the payment and its state; Declined with the company's code for a payment id the company does
+    /// not know; or Unavailable.
+    /// </returns>
+    Task<GatewayResult<GatewayPayment>> GetPaymentAsync(string paymentId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds the payment the company holds under the engine's reference, such as after an Unavailable whose outcome is
+    /// unknown, when the engine holds no payment id.
+    /// </summary>
+    /// <remarks>
+    /// A gateway package documents how soon after a request its company can find it by reference; before then, a null
+    /// answer settles nothing.
+    /// </remarks>
+    /// <param name="reference">The reference the engine set on the request.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with the payment the company holds under the reference, the latest when there are several, or with
+    /// null when it holds none; or Unavailable.
+    /// </returns>
+    Task<GatewayResult<GatewayPayment?>> FindPaymentAsync(string reference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a saved method at the company, such as when the customer removes it or their data is erased.
+    /// </summary>
+    /// <param name="methodToken">The company's token for the saved method.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with true when the company removed the method, Succeeded with false when the company no longer held
+    /// it; or Unavailable.
+    /// </returns>
+    Task<GatewayResult<bool>> RemoveSavedMethodAsync(string methodToken, CancellationToken cancellationToken);
 }

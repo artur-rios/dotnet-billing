@@ -3,7 +3,10 @@ namespace ArturRios.Billing.Gateway;
 /// <summary>A payment's state at the company.</summary>
 public enum GatewayPaymentStates
 {
-    /// <summary>The company has not settled the payment yet; a gateway event or <c>GetPaymentAsync</c> settles it.</summary>
+    /// <summary>
+    /// The company has not settled the payment yet; a gateway event or <see cref="IPaymentGateway.GetPaymentAsync"/>
+    /// settles it.
+    /// </summary>
     Pending,
 
     /// <summary>The payment was made.</summary>

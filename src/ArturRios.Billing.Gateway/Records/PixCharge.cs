@@ -3,7 +3,10 @@ namespace ArturRios.Billing.Gateway;
 /// <summary>A Pix payment the company started, with what to show the customer.</summary>
 public sealed record PixCharge
 {
-    /// <summary>The company's payment id, read with <c>GetPaymentAsync</c> and named by the gateway events.</summary>
+    /// <summary>
+    /// The company's payment id, read with <see cref="IPaymentGateway.GetPaymentAsync"/> and named by the gateway
+    /// events.
+    /// </summary>
     /// <exception cref="ArgumentException">Set to null, empty or white space.</exception>
     public required string PaymentId
     {
