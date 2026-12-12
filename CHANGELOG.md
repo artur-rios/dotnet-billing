@@ -75,5 +75,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reading and removing: `IPaymentGateway.GetPaymentAsync` reads a payment's state by its id,
   `FindPaymentAsync` finds the payment the company holds under the engine's reference after an unknown outcome,
   and `RemoveSavedMethodAsync` removes a saved card, answering false when the company no longer held it.
+- Company notifications: `IPaymentGateway.ReadNotificationAsync` verifies a `GatewayNotification` (headers
+  matched in any case, and the raw body) against the `now` the engine passes, and reads it as a
+  `NotificationResult`: Accepted with one `GatewayEvent`, or Refused, Ignored or Unavailable. A `GatewayEvent`
+  carries the company's event id, its `GatewayEventTypes` type, the object it names, the engine's reference and
+  when it occurred, with the dispute's id on Dispute events only.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
