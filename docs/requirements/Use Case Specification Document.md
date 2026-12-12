@@ -364,14 +364,16 @@ graph LR
 | **ID** | UC-09 |
 | **Name** | Describe a gateway and check its credentials |
 | **Actors** | Billing engine, Gateway package, Payment company |
-| **Description** | A billing engine learns what a registered gateway can do — its company, its currencies and the method interfaces it implements — and checks the configured credentials with the company before relying on them. |
-| **Preconditions** | The engine has registered a gateway package with its settings. |
+| **Description** | A billing engine creates an account's gateway from its stored credentials through the company's factory — or resolves the one registered from settings — learns what it can do — its company, its currencies and the method interfaces it implements — and checks the credentials with the company before relying on them. |
+| **Preconditions** | The engine has registered a gateway package: its factory, or a single gateway from settings. |
 | **Postconditions** | The engine knows the company's name, currencies and capabilities, and whether its credentials work. |
-| **Requirements** | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GO-15 |
+| **Requirements** | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GC-18 to FR-GC-21, FR-GO-15 |
 
 **Main Flow**
 
-1. The engine resolves the gateway as `IPaymentGateway`.
+1. The engine reads the factory's `CredentialFields` to ask the account's owner for them, then calls
+   `Create` with the stored credentials; the result is Succeeded with the account's `IPaymentGateway`.
+   (An engine with a single account may resolve the gateway registered from settings instead.)
 2. It reads `Company` (a stable lowercase name) and `Currencies` (upper-case ISO 4217 codes).
 3. It tests the gateway for `ICardGateway`, `IPixGateway` and `IPixAutomaticoGateway`, and offers only
    the methods the gateway implements.
@@ -385,6 +387,7 @@ graph LR
 | AF-01 | The company refuses the credentials. | Declined, with the company's code. |
 | AF-02 | The company cannot be reached, or answers 5xx. | Unavailable; nothing is thrown. |
 | AF-03 | The engine's own `CancellationToken` is canceled. | `OperationCanceledException`, the only exception a gateway call may end with. |
+| AF-04 | A credential field is missing, empty or malformed. | `Create` answers Declined with `billing.credentials_invalid`, naming the field and never its value, with no call to the company. |
 
 ---
 
@@ -599,7 +602,7 @@ graph LR
 | UC-06: Read a coupon map | FR-SE-15 to FR-SE-18 |
 | UC-07: Authenticate webhooks safely | FR-WH-01 to FR-WH-06 |
 | UC-08: Run with billing off | FR-NB-01 to FR-NB-05 |
-| UC-09: Describe a gateway and check its credentials | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GO-15 |
+| UC-09: Describe a gateway and check its credentials | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GC-18 to FR-GC-21, FR-GO-15 |
 | UC-10: Take a card in the company's fields | FR-GC-02, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18 |
 | UC-11: Charge a saved method | FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18 |
 | UC-12: Start a Pix payment | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |

@@ -34,6 +34,7 @@ the billing provider's; BR-30 onward are the gateway's, except BR-42, which chan
 | **Gateway refund** | One refund of a gateway payment, whole or partial. |
 | **Pix charge** | A Pix payment the company started: its QR code payload, an optional image and its expiry. |
 | **Gateway event** | One authentic company notification, neutral: the company's event id, its type, the object it names and when it occurred. |
+| **Gateway factory** | What creates a company's gateway for one account from that account's credentials, at run time. |
 | **Gateway result** | How a gateway call ended: Succeeded with a value, Declined with a code, NeedsCustomer with what the browser must do, or Unavailable. |
 
 ## Relationships
@@ -103,6 +104,7 @@ the billing provider's; BR-30 onward are the gateway's, except BR-42, which chan
 | BR-42 | A price carries one amount for each currency it is sold in: at least one, and never two in the same currency. | Apps sell in several currencies (BRL and USD for the owner's), and the currency is often settled only at checkout. |
 | BR-43 | A gateway's company name is a stable, lowercase identifier, and its currencies are the upper-case ISO 4217 codes it can charge. | The engine stores saved methods and payments against the company that holds them. |
 | BR-44 | A gateway package's settings follow BR-23 and BR-24: read under the app's prefix, and failing at start-up when missing or wrong. | One rule for every package of the family. |
+| BR-45 | An engine holding several accounts at one company creates each account's gateway at run time from that account's credentials, through the company's `IPaymentGatewayFactory`. The factory names the credential fields it needs and which of them are secret, and refuses a missing or malformed field with `billing.credentials_invalid`, naming the field and never its value, before any call to the company. | Moneta keeps each seller's credentials encrypted in its own database, not in start-up settings; a new company brings its factory, and the engine asks for its fields without knowing the company. |
 
 ## Validation Constraints
 

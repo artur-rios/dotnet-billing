@@ -226,10 +226,14 @@ graph LR
 | FR-GC-11 | The system shall document on `GatewayOutcomes` that Declined is never to be retried unchanged nor sent to another company, that Unavailable may be retried or sent to another company, and that NeedsCustomer waits for a step only the customer can take. |
 | FR-GC-12 | The system shall document on `IPaymentGateway.Company` that it is a stable, lowercase identifier usable as a URL path segment, and on `IPaymentGateway.Currencies` that it is a non-empty set of the upper-case ISO 4217 codes the company can charge on the configured account. |
 | FR-GC-13 | The system shall define `Money` with `Amount` (whole minor units) and `CurrencyCode`; creating one with a negative amount, or a currency code that is not three ASCII letters, shall throw `ArgumentException`, and the code shall be stored upper-case. |
-| FR-GC-14 | The system shall define `GatewayErrorCodes` holding every library error code the gateway contract uses: `billing.reference_missing`, `billing.reference_too_long`, `billing.token_missing`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long`, `billing.amount_invalid`, `billing.currency_not_supported`, `billing.pix_currency_invalid` and `billing.card_currency_mismatch`; the first two shall equal `BillingErrorCodes`' constants of the same name. |
+| FR-GC-14 | The system shall define `GatewayErrorCodes` holding every library error code the gateway contract uses: `billing.credentials_invalid`, `billing.reference_missing`, `billing.reference_too_long`, `billing.token_missing`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long`, `billing.amount_invalid`, `billing.currency_not_supported`, `billing.pix_currency_invalid` and `billing.card_currency_mismatch`; the first two shall equal `BillingErrorCodes`' constants of the same name. |
 | FR-GC-15 | `GatewayRequestValidator` shall check a gateway request against the gateway's `Currencies` and answer, in this order, the first that applies: `billing.reference_missing` or `billing.reference_too_long` (as FR-CK-06 and FR-CK-07); `billing.token_missing` for an empty entry, method, customer or payment token the request requires; `billing.idempotency_key_missing` or `billing.idempotency_key_too_long` (over 255 characters); `billing.amount_invalid` (FR-GO-02, FR-GO-08, FR-GO-11); `billing.pix_currency_invalid` for a Pix request not in BRL; `billing.currency_not_supported` for a currency not in `Currencies`. |
 | FR-GC-16 | `GatewayRequestValidator` shall answer no code for a request that passes every check, and shall offer its answer as a Declined `GatewayResult<T>` for any `T`, so a gateway package can return it unchanged before calling the company. |
 | FR-GC-17 | The system shall document that `billing.card_currency_mismatch` is answered by the gateway package, from the card's issuing country the company reports, before it asks the company to charge the card, since the library cannot know the country (BR-37). |
+| FR-GC-18 | The system shall define `IPaymentGatewayFactory` with exactly the members listed in §5.4, and `GatewayCredentialField` with a `Name`, a `Label` and `IsSecret`. |
+| FR-GC-19 | `IPaymentGatewayFactory.Create` shall answer Succeeded with a gateway for the account the credentials name, whose `Company` equals the factory's. |
+| FR-GC-20 | `IPaymentGatewayFactory.Create` shall answer Declined with `billing.credentials_invalid` for a credential field that is missing, empty or malformed, its message naming the field and never its value. |
+| FR-GC-21 | The system shall document that `IPaymentGatewayFactory.Create` makes no network call, and that the engine checks the credentials with the company through the created gateway's `CheckCredentialsAsync`. |
 
 ### 3.9 Gateway Operations (GO)
 
@@ -514,6 +518,9 @@ erDiagram
 
 | Interface | Member | Description | Requirement |
 | --- | --- | --- | --- |
+| `IPaymentGatewayFactory` | `string Company` | The company whose gateways it creates. | FR-GC-18 |
+| `IPaymentGatewayFactory` | `IReadOnlyList<GatewayCredentialField> CredentialFields` | The credential fields an account needs, and which are secret. | FR-GC-18 |
+| `IPaymentGatewayFactory` | `Create(IReadOnlyDictionary<string, string> credentials)` → `GatewayResult<IPaymentGateway>` | Creates one account's gateway, with no network call. | FR-GC-19 to FR-GC-21 |
 | `IPaymentGateway` | `string Company` | Stable lowercase company name. | FR-GC-12 |
 | `IPaymentGateway` | `IReadOnlySet<string> Currencies` | The currencies the account can charge. | FR-GC-12 |
 | `IPaymentGateway` | `CheckCredentialsAsync(CancellationToken)` → `GatewayResult<bool>` | Checks the configured credentials with the company. | FR-GO-15 |
@@ -533,6 +540,7 @@ erDiagram
 | --- | --- | --- |
 | `GatewayResult<T>`, `GatewayOutcomes` | The gateway result model. | FR-GC-04 to FR-GC-11 |
 | `Money` | An amount in minor units with its currency. | FR-GC-13 |
+| `GatewayCredentialField` | One credential field a company needs. | FR-GC-18 |
 | `GatewayErrorCodes` | The gateway's `billing.` constants. | FR-GC-14, FR-GC-17 |
 | `GatewayRequestValidator` | `Validate(request, currencies)` → code or none; `AsResult<T>()` | FR-GC-15, FR-GC-16 |
 | `CardEntryModes`, `CardEntryRequest`, `CardEntry`, `CardConfirmationRequest`, `CardConfirmation` | Card entry and confirmation. | FR-GO-01 to FR-GO-05 |
@@ -614,7 +622,7 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
 | F-07 Billing off | FR-NB-01 through FR-NB-05 |
-| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-17, FR-GO-01 through FR-GO-19, FR-GN-01 through FR-GN-08 |
+| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-19, FR-GN-01 through FR-GN-08 |
 | F-09 Prices in several currencies | FR-SS-13 through FR-SS-15 |
 
 | Area | Code |
@@ -676,3 +684,4 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | BR-42 | FR-SS-13, FR-SS-14 |
 | BR-43 | FR-GC-12 |
 | BR-44 | FR-SE-01, FR-SE-04 |
+| BR-45 | FR-GC-18, FR-GC-19, FR-GC-20, FR-GC-21 |

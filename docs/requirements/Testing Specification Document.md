@@ -46,7 +46,7 @@ or a **gateway package** behaves as its contract says is tested by the conforman
 | `NullBillingProvider`, `AddNullBilling` | Unit | `tests/NullProvider/` |
 | Gateway result model (`GatewayResult<T>`, `GatewayOutcomes`) and `Money` | Unit | `tests/ArturRios.Billing.Gateway.Tests/Results/` |
 | Gateway records with rules (`CardConfirmation`, `SavedMethod`, `NotificationResult`, the request records) | Unit | `tests/ArturRios.Billing.Gateway.Tests/Records/` |
-| `GatewayRequestValidator` and `GatewayErrorCodes` | Unit | `tests/ArturRios.Billing.Gateway.Tests/Validation/` |
+| `GatewayRequestValidator`, `GatewayErrorCodes` and `GatewayCredentialField` | Unit | `tests/ArturRios.Billing.Gateway.Tests/Validation/` |
 | Enums whose values the requirements fix | Unit | beside the record that uses them |
 
 Deliberately **not** tested: records with no rule of their own (plain data holders such as
