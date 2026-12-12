@@ -36,6 +36,12 @@ public class IPaymentGatewayTests
                 $"{typeof(Task<GatewayResult<GatewayPayment>>)} ChargeSavedMethodAsync({typeof(SavedMethodCharge)}, " +
                 $"{typeof(CancellationToken)})",
                 $"{typeof(Task<GatewayResult<GatewayRefund>>)} RefundAsync({typeof(RefundRequest)}, " +
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<GatewayPayment>>)} GetPaymentAsync({typeof(string)}, " +
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<GatewayPayment>>)} FindPaymentAsync({typeof(string)}, " +
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<bool>>)} RemoveSavedMethodAsync({typeof(string)}, " +
                 $"{typeof(CancellationToken)})"
             }.Order(),
             methods);

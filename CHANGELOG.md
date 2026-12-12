@@ -72,5 +72,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Refunds: `IPaymentGateway.RefundAsync` refunds a payment, whole or in part, from a `RefundRequest`, and
   answers the `GatewayRefund` with its `GatewayRefundStates` (Pending, Succeeded, Failed).
   `GatewayRequestValidator` checks the refund's payment id, key, amount and currency.
+- Reading and removing: `IPaymentGateway.GetPaymentAsync` reads a payment's state by its id,
+  `FindPaymentAsync` finds the payment the company holds under the engine's reference after an unknown outcome,
+  and `RemoveSavedMethodAsync` removes a saved card, answering false when the company no longer held it.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop

@@ -3,7 +3,7 @@ namespace ArturRios.Billing.Gateway;
 /// <summary>A payment at the company, as a gateway call reads it.</summary>
 /// <remarks>
 /// A charge answered Succeeded may carry a payment still <see cref="GatewayPaymentStates.Pending"/>, which only a
-/// gateway event or <c>GetPaymentAsync</c> settles.
+/// gateway event or <see cref="IPaymentGateway.GetPaymentAsync"/> settles.
 /// </remarks>
 public sealed record GatewayPayment
 {

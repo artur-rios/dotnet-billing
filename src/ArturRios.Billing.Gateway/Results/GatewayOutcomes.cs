@@ -27,7 +27,7 @@ public enum GatewayOutcomes
     /// refused before it acted, and the engine may retry it or send it to another company or method. When it is true,
     /// from a call that moves money or saves a card, the company may have acted: the engine first settles what
     /// happened, by repeating the call with the same idempotency key, by the company's event, or with
-    /// <c>FindPaymentAsync</c>, and charges the bill nowhere else until it knows.
+    /// <see cref="IPaymentGateway.FindPaymentAsync"/>, and charges the bill nowhere else until it knows.
     /// </para>
     /// </summary>
     Unavailable
