@@ -73,7 +73,24 @@ re-reviewed.
 | Merged | Moving the issue to Done | The owner |
 
 At each gate the implementer stops, summarizes what the stage completed and what comes next, and waits
-for a clear go-ahead. Gates are never batched.
+for a clear go-ahead. Gates are never batched, except in a milestone the owner authorizes as a batch.
+
+### Milestone batches
+
+The owner may authorize a whole milestone at once, naming its issues. For that milestone, each gate
+becomes a check the implementer must pass, and a failed check stops the batch:
+
+| Gate | Becomes | The batch stops when |
+| --- | --- | --- |
+| Design and plan | Every `AF-xx` maps to a failure path, every cited `FR-xx` exists, the plan is test-first | A cited requirement does not exist, or a flow can be read more than one way |
+| Code complete | The main flow and every `AF-xx` are implemented | A flow is missing or partial |
+| Suite green | The full suite, unfiltered, run and passing | It still fails after three fix attempts |
+| Merged | `branch-policy` and `coverage` pass on Jenkins; the implementer merges with a merge commit, deletes the branch and closes the issue | A check fails, or the merge conflicts or is refused |
+
+Each use case still has its own branch, issue and pull request, and the next starts from an up-to-date
+`develop`. When the batch stops, its branch and pull request stay as they are, and the use cases
+already merged stay merged. A pull request that changes `yggdrasil.yml` or a Jenkinsfile is still the
+owner's to merge, and nothing is force-pushed, self-approved or merged past a protection.
 
 ## 4. Step-by-step
 
@@ -161,11 +178,13 @@ Jenkins runs the `coverage` and branch-policy checks and reports them on the pul
 - The **branch is deleted** after the merge.
 
 > Review and merge are **human actions**. An agent may prepare and push the pull request, but must not
-> self-approve, merge it, or delete its branch.
+> self-approve, merge it, or delete its branch, except in a milestone batch (§3), where it merges once
+> the checks pass.
 
 ### Step 9 — Close the issue
 
-After the merge, **ask**, then set the issue to **Done** and **close** it.
+After the merge, **ask**, then set the issue to **Done** and **close** it. In a milestone batch, the
+implementer closes it without asking.
 
 ## 5. Releases
 
