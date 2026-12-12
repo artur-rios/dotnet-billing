@@ -23,5 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `Embedded`, `CheckoutKinds` and `CheckoutStyles`.
 - `BillingErrorCodes`, every `billing.` code the library answers, and `IdempotencyKeys.Validate`, which a provider
   package calls first on every creating or changing call.
+- Billing off: `NullBillingProvider`, named `none`, answers Unavailable to every call and reads every webhook as
+  Invalid, and `services.AddNullBilling()` registers it as the `IBillingProvider` singleton. It needs no setting.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
