@@ -49,4 +49,14 @@ internal static class GatewayFixtures
         Reference = "bill-42",
         IdempotencyKey = "charge-bill-42"
     };
+
+    public static readonly DateTimeOffset PixExpiry = new(2026, 12, 12, 18, 0, 0, TimeSpan.Zero);
+
+    public static PixChargeRequest Pix(long amount = 4990, string currency = "BRL") => new()
+    {
+        Amount = new Money(amount, currency),
+        Reference = "bill-42",
+        ExpiresAt = PixExpiry,
+        IdempotencyKey = "pix-bill-42"
+    };
 }

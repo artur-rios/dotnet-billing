@@ -22,8 +22,8 @@ namespace ArturRios.Billing.Gateway;
 /// about that object.
 /// </para>
 /// <para>
-/// An engine tests a gateway for the method interfaces, such as <see cref="ICardGateway"/> and <c>IPixGateway</c>, and
-/// offers only the ways to pay the gateway implements.
+/// An engine tests a gateway for the method interfaces, such as <see cref="ICardGateway"/> and <see cref="IPixGateway"/>,
+/// and offers only the ways to pay the gateway implements.
 /// </para>
 /// </remarks>
 public interface IPaymentGateway
