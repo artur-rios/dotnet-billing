@@ -62,6 +62,23 @@ public class IPaymentGatewayTests
     }
 
     [Fact]
+    public void GivenThePixContract_WhenItsMembersAreListed_ThenItExtendsTheGatewayWithStartPixPayment()
+    {
+        // Act
+        var methods = Methods(typeof(IPixGateway));
+
+        // Assert
+        Assert.Equal([typeof(IPaymentGateway)], typeof(IPixGateway).GetInterfaces());
+        Assert.Empty(Properties(typeof(IPixGateway)));
+        Assert.Equal(
+            [
+                $"{typeof(Task<GatewayResult<PixCharge>>)} StartPixPaymentAsync({typeof(PixChargeRequest)}, " +
+                $"{typeof(CancellationToken)})"
+            ],
+            methods);
+    }
+
+    [Fact]
     public void GivenTheFactoryContract_WhenItsMembersAreListed_ThenTheyAreTheCompanyFieldsAndCreate()
     {
         // Act

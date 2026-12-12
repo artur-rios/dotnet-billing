@@ -65,5 +65,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Charging a saved card with the customer absent: `IPaymentGateway.ChargeSavedMethodAsync` takes a
   `SavedMethodCharge` and answers the payment, which may still be Pending, or NeedsCustomer when the issuer asks
   for authentication. `GatewayRequestValidator` checks the charge's tokens and amount too.
+- Pix, through `IPixGateway`: `StartPixPaymentAsync` takes a `PixChargeRequest` and answers the `PixCharge`
+  to show the customer (its QR code payload, an optional image and the expiry); the payment is confirmed later,
+  by an event or a read. `GatewayRequestValidator` answers `billing.pix_currency_invalid` for a Pix request not
+  in BRL.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
