@@ -121,7 +121,8 @@ public class CheckoutRequestValidatorTests
     public void GivenAReferenceLongerThan200Characters_WhenTheRequestIsValidated_ThenItIsRejectedAsTooLong()
     {
         // Arrange: a subscription request whose reference has 201 characters
-        var request = CheckoutRequest.ForSubscription("pro", BillingCycles.Monthly, new string('r', 201));
+        var request = CheckoutRequest.ForSubscription("pro", BillingCycles.Monthly, new string('r', 201),
+            CheckoutStyles.Hosted);
 
         // Act
         var code = CheckoutRequestValidator.Validate(request, PlanMaps.Pro, CouponMap.Empty, AllStyles);

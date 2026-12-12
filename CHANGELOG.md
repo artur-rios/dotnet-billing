@@ -36,5 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `CouponMap`, which reads the optional setting mapping the app's coupon codes to the provider's discount ids
   (`code:id`), empty when unset (`CouponMap.Empty`), and answers `IdFor(code)` in any case. It fails start-up on a
   malformed entry or a repeated code or discount id.
+- `CheckoutRequestValidator`, which a provider package calls before opening a checkout: `Validate` answers the
+  first failing check's `billing.` code (reference, quantity, cycle, plan or product, coupon, style, email) or
+  none, and `AsResult<T>` offers it as a Rejected result of any type.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
