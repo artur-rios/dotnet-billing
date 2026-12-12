@@ -1,0 +1,39 @@
+namespace ArturRios.Billing.Gateway;
+
+/// <summary>
+/// The company-neutral payment-gateway contract: what a billing engine calls to move money through one account at
+/// one payment company. A company implements it, and only the method interfaces it supports.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A gateway call never throws for anything the company or the network does. It answers every such failure in its
+/// <see cref="GatewayResult{T}"/>: Declined when the request was refused, Unavailable when the company could not
+/// answer. Only the caller's own cancellation of its <see cref="CancellationToken"/> may end a call, with
+/// <see cref="OperationCanceledException"/>.
+/// </para>
+/// <para>
+/// An engine tests a gateway for the method interfaces, such as <c>ICardGateway</c> and <c>IPixGateway</c>, and offers
+/// only the ways to pay the gateway implements.
+/// </para>
+/// </remarks>
+public interface IPaymentGateway
+{
+    /// <summary>
+    /// The company's name: a stable, lowercase identifier, usable as a URL path segment such as a notification route's
+    /// <c>{company}</c>. The engine holds saved methods and payments against it.
+    /// </summary>
+    string Company { get; }
+
+    /// <summary>
+    /// The currencies the company can charge on the configured account: a non-empty set of upper-case ISO 4217 codes.
+    /// </summary>
+    IReadOnlySet<string> Currencies { get; }
+
+    /// <summary>Checks the configured credentials with the company.</summary>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with true when the company accepts the credentials, Declined with the company's code when it refuses
+    /// them, and Unavailable when it cannot be reached.
+    /// </returns>
+    Task<GatewayResult<bool>> CheckCredentialsAsync(CancellationToken cancellationToken);
+}

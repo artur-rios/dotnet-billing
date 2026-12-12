@@ -47,5 +47,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   throws for a malformed candidate), `WebhookHeaders.From` builds a read-only header dictionary matched in any
   case, keeping a repeated name's first value, and `WebhookClock.IsWithin` checks a signing time against the
   `now` the app passes.
+- The payment-gateway contract's first part: `IPaymentGatewayFactory`, which names an account's credential fields
+  (`GatewayCredentialField`) and creates its gateway with no network call, and `IPaymentGateway`, with its
+  company, its currencies and `CheckCredentialsAsync`. Its calls answer `GatewayResult<T>`, whose outcomes
+  (Succeeded, Declined, NeedsCustomer, Unavailable) tell a decline from a company failure and say whether the
+  company may have acted; amounts are `Money`, in minor units with an upper-case currency code.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
