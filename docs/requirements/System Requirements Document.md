@@ -106,7 +106,7 @@ graph LR
 | FR-CO-10 | The system shall define `BillingCycles` with exactly the values Monthly and Yearly. |
 | FR-CO-11 | The system shall define `WebhookReading` as a closed hierarchy whose only cases are `Invalid`, `Unreadable` and `Event`. |
 | FR-CO-12 | The system shall document on `IBillingProvider.ReadWebhook` that it reads a request without acting on it, and that it parses the body only after the signature verifies against the `now` passed in. |
-| FR-CO-13 | `CreateCheckoutAsync`, `CancelCheckoutAsync`, `ChangePlanAsync`, `ChangeQuantityAsync` and `CancelSubscriptionAsync` shall take a required `idempotencyKey`, and the system shall document on each that a repeat with the same key does nothing more than the first call, and that a provider package passes the key to its provider or, for a provider that takes none, says so in its documentation (BR-47). |
+| FR-CO-13 | `CreateCheckoutAsync`, `CancelCheckoutAsync`, `ChangePlanAsync`, `ChangeQuantityAsync` and `CancelSubscriptionAsync` shall take a required `idempotencyKey`, and the system shall document on each that a repeat with the same key does nothing more than the first call, and that a provider package passes the key to its provider or, for a provider that takes none, says so in its documentation and keeps each call harmless to repeat as BR-47 describes. |
 | FR-CO-14 | `IdempotencyKeys.Validate(key)` shall answer `billing.idempotency_key_missing` for a key that is null, empty or white space, `billing.idempotency_key_too_long` for one longer than 255 characters, and no error code otherwise; a provider package checks the key with it, first, and answers its code Rejected with no provider call. |
 
 ### 3.2 Neutral States and Records
