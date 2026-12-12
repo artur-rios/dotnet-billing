@@ -69,5 +69,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   to show the customer (its QR code payload, an optional image and the expiry); the payment is confirmed later,
   by an event or a read. `GatewayRequestValidator` answers `billing.pix_currency_invalid` for a Pix request not
   in BRL.
+- Refunds: `IPaymentGateway.RefundAsync` refunds a payment, whole or in part, from a `RefundRequest`, and
+  answers the `GatewayRefund` with its `GatewayRefundStates` (Pending, Succeeded, Failed).
+  `GatewayRequestValidator` checks the refund's payment id, key, amount and currency.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop

@@ -75,4 +75,15 @@ public interface IPaymentGateway
     /// </returns>
     Task<GatewayResult<GatewayPayment>> ChargeSavedMethodAsync(SavedMethodCharge request,
         CancellationToken cancellationToken);
+
+    /// <summary>Refunds a payment, whole or in part.</summary>
+    /// <param name="request">The payment's id, the amount to refund and the engine's idempotency key.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with the refund, Pending or Succeeded: a gateway event settles a Pending refund, and one that later
+    /// fails reads as RefundFailed. Declined with a <see cref="GatewayErrorCodes"/> code, or with the company's code,
+    /// such as for a refund beyond what is left to refund. Or Unavailable, after which the engine retries with the
+    /// same idempotency key.
+    /// </returns>
+    Task<GatewayResult<GatewayRefund>> RefundAsync(RefundRequest request, CancellationToken cancellationToken);
 }

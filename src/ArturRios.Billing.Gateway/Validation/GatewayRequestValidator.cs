@@ -79,6 +79,22 @@ public static class GatewayRequestValidator
                ?? Currency(request.Amount, currencies);
     }
 
+    /// <summary>Checks a refund request.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="currencies">The gateway's <see cref="IPaymentGateway.Currencies"/>.</param>
+    /// <returns>The first failing check's <see cref="GatewayErrorCodes"/> code, or null when the request is valid.</returns>
+    /// <exception cref="ArgumentNullException">The request or the currencies are null.</exception>
+    public static string? Validate(RefundRequest request, IReadOnlySet<string> currencies)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(currencies);
+
+        return Token(request.PaymentId)
+               ?? IdempotencyKeys.Validate(request.IdempotencyKey)
+               ?? PositiveAmount(request.Amount)
+               ?? Currency(request.Amount, currencies);
+    }
+
     /// <summary>Checks a card entry request, offering a failure as a result the gateway package returns unchanged.</summary>
     /// <typeparam name="T">The value type of the call's result.</typeparam>
     /// <param name="request">The request.</param>
@@ -117,6 +133,15 @@ public static class GatewayRequestValidator
     /// <returns>Declined with the first failing check's code, or null when the request is valid.</returns>
     /// <exception cref="ArgumentNullException">The request or the currencies are null.</exception>
     public static GatewayResult<T>? AsResult<T>(PixChargeRequest request, IReadOnlySet<string> currencies) =>
+        Declined<T>(Validate(request, currencies));
+
+    /// <summary>Checks a refund request, offering a failure as a result the gateway package returns unchanged.</summary>
+    /// <typeparam name="T">The value type of the call's result.</typeparam>
+    /// <param name="request">The request.</param>
+    /// <param name="currencies">The gateway's <see cref="IPaymentGateway.Currencies"/>.</param>
+    /// <returns>Declined with the first failing check's code, or null when the request is valid.</returns>
+    /// <exception cref="ArgumentNullException">The request or the currencies are null.</exception>
+    public static GatewayResult<T>? AsResult<T>(RefundRequest request, IReadOnlySet<string> currencies) =>
         Declined<T>(Validate(request, currencies));
 
     private static GatewayResult<T>? Declined<T>(string? code) =>
