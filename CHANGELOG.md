@@ -39,5 +39,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `CheckoutRequestValidator`, which a provider package calls before opening a checkout: `Validate` answers the
   first failing check's `billing.` code (reference, quantity, cycle, plan or product, coupon, style, email) or
   none, and `AsResult<T>` offers it as a Rejected result of any type.
+- Reference signing: `ReferenceProof.Fields` puts the app's reference and its HMAC-SHA256 proof, keyed from the
+  webhook secret and a versioned label, in a checkout's metadata, and `ReadVerified` reads the reference back only
+  when its proof verifies in constant time. `ReferenceProofOptions` lets an app keep its own label and field
+  names, so proofs it issued before adopting the library stay valid.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
