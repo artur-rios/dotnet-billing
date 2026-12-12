@@ -165,8 +165,8 @@ request is opened.
 | Milestone | Delivers | Depends on | Issues | Status |
 |---|---|---|---|---|
 | [M-01 — Foundation](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/101) | The repository, solution, test project, CI scripts, `yggdrasil.yml` and documentation site (IR-01 to IR-13). | — | 1 | 1 / 1 closed |
-| [M-02 — The contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/102) | An app can code against `IBillingProvider`, its neutral records, states and results, validate a checkout request, and run with billing off. | M-01 | 3 | 0 / 3 closed |
-| [M-03 — Provider building blocks](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/103) | A provider package has everything it shares with the others: reference signing, settings under a prefix, the plan and coupon maps, and safe webhook authentication. | M-01, M-02 | 5 | 0 / 5 closed |
+| [M-02 — The contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/102) | An app can code against `IBillingProvider`, its neutral records, states and results and its checkout requests, and run with billing off. | M-01 | 2 | 1 / 2 closed |
+| [M-03 — Provider building blocks](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/103) | A provider package has everything it shares with the others: reference signing, settings under a prefix, the plan and coupon maps, checkout-request validation, and safe webhook authentication. | M-01, M-02 | 6 | 0 / 6 closed |
 | [M-04 — The payment-gateway contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/131) | A billing engine can code against `IPaymentGateway` and its card and Pix interfaces, with results that tell a decline from a company failure, idempotent money movements, no card data, and verified notifications. | M-01, M-02, M-03 | 7 | 0 / 7 closed |
 
 The counts are as of when the milestones were created. The milestone pages on Forgejo are the live
@@ -184,8 +184,7 @@ view.
 
 | Issue | Work | Spec | Status |
 |---|---|---|---|
-| [#2](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/2) | UC-01 — Express a provider call's result | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
-| [#3](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/3) | UC-02 — Validate a checkout request | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
+| [#2](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/2) | UC-01 — Express a provider call's result | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#4](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/4) | UC-08 — Run with billing off | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 
 ### M-03 — Provider building blocks
@@ -196,6 +195,7 @@ view.
 | [#6](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/6) | UC-04 — Read settings under a prefix | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 | [#7](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/7) | UC-05 — Read a plan map | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 | [#8](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/8) | UC-06 — Read a coupon map | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
+| [#3](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/3) | UC-02 — Validate a checkout request | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 | [#9](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/9) | UC-07 — Authenticate webhooks safely | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | open |
 
 ### M-04 — The payment-gateway contract

@@ -13,5 +13,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The repository scaffold: the `ArturRios.Billing` and `ArturRios.Billing.Gateway` projects, packable at
   version 0.1.0 and empty so far, their test projects, the CI scripts and `yggdrasil.yml`, and the documentation
   site.
+- The provider contract, `IBillingProvider`, and what its calls answer: `BillingResult<T>` with its outcomes
+  (Ok, Rejected, Unavailable); the neutral states (`SubscriptionStates`, `SubscriptionCancellationStates`,
+  `SubscriptionCancellationTimings`, `CheckoutStates`, `CheckoutCancellationStates`, `BillingCycles`); the records
+  `ProviderSubscription`, `ProviderPurchase`, `CheckoutStatus`, `CheckoutCancellation`, `Price`, `PriceAmount` and
+  `BillingProviderEvent`, which refuse with `ArgumentException` what a provider package must never build; and
+  `WebhookReading` (Invalid, Unreadable or an Event).
+- Checkout requests and sessions: `CheckoutRequest.ForSubscription` and `ForPurchase`, `CheckoutSession.Hosted` and
+  `Embedded`, `CheckoutKinds` and `CheckoutStyles`.
+- `BillingErrorCodes`, every `billing.` code the library answers, and `IdempotencyKeys.Validate`, which a provider
+  package calls first on every creating or changing call.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
