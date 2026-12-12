@@ -1,0 +1,43 @@
+namespace ArturRios.Billing.Gateway.Tests.Records;
+
+/// <summary>Valid gateway records for tests to start from.</summary>
+internal static class GatewayFixtures
+{
+    public static readonly IReadOnlySet<string> Currencies = new HashSet<string> { "BRL", "USD" };
+
+    public static SavedMethod Method() => new()
+    {
+        Token = "pm_1",
+        CustomerToken = "cus_1",
+        Brand = "visa",
+        Last4 = "4242",
+        ExpiryMonth = 12,
+        ExpiryYear = 2030,
+        IssuerCountry = "BR"
+    };
+
+    public static GatewayPayment Payment(GatewayPaymentStates state = GatewayPaymentStates.Succeeded) => new()
+    {
+        PaymentId = "pi_1",
+        Amount = new Money(1990, "BRL"),
+        State = state
+    };
+
+    public static CardEntryRequest Entry(CardEntryModes mode = CardEntryModes.Pay, long amount = 1990,
+        string currency = "BRL") => new()
+        {
+            Amount = new Money(amount, currency),
+            Mode = mode,
+            Reference = "bill-42"
+        };
+
+    public static CardConfirmationRequest Confirmation(CardEntryModes mode = CardEntryModes.Pay, long amount = 1990,
+        string currency = "BRL") => new()
+        {
+            EntryToken = "pm_tok_1",
+            Amount = new Money(amount, currency),
+            Mode = mode,
+            Reference = "bill-42",
+            IdempotencyKey = "confirm-bill-42"
+        };
+}

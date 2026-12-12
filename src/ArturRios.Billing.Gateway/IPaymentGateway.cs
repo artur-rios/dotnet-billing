@@ -12,8 +12,18 @@ namespace ArturRios.Billing.Gateway;
 /// <see cref="OperationCanceledException"/>.
 /// </para>
 /// <para>
-/// An engine tests a gateway for the method interfaces, such as <c>ICardGateway</c> and <c>IPixGateway</c>, and offers
-/// only the ways to pay the gateway implements.
+/// Every call that moves money or saves a card carries the engine's idempotency key, which the gateway package passes
+/// to its company; the package documents how long its company keeps a key, after which a repeat is a new request. A
+/// package whose company takes no key says so in its documentation, so the engine finds the payment by its reference
+/// before a retry.
+/// </para>
+/// <para>
+/// A gateway package stores every request's reference with the company's object, and reports it in the gateway events
+/// about that object.
+/// </para>
+/// <para>
+/// An engine tests a gateway for the method interfaces, such as <see cref="ICardGateway"/> and <c>IPixGateway</c>, and
+/// offers only the ways to pay the gateway implements.
 /// </para>
 /// </remarks>
 public interface IPaymentGateway

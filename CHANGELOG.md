@@ -52,5 +52,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   company, its currencies and `CheckCredentialsAsync`. Its calls answer `GatewayResult<T>`, whose outcomes
   (Succeeded, Declined, NeedsCustomer, Unavailable) tell a decline from a company failure and say whether the
   company may have acted; amounts are `Money`, in minor units with an upper-case currency code.
+- Cards, through `ICardGateway`: `PrepareCardEntryAsync` returns the `CardEntry` the browser needs for the
+  company's own card fields, `ConfirmCardAsync` confirms the typed card by its entry token to pay, pay and save,
+  or only save it (`CardEntryModes`), and `GetCardConfirmationAsync` reads a confirmation back after a customer
+  step such as 3-D Secure. `CardConfirmation.Complete` refuses what its mode does not produce, and
+  `CardConfirmation.Pending` holds the payment waiting for the customer. `SavedMethod` carries only the tokens,
+  brand, last four digits, expiry and issuing country, and `GatewayPayment` a payment and its
+  `GatewayPaymentStates`.
+- `GatewayErrorCodes`, every `billing.` code the gateway contract answers, and `GatewayRequestValidator`, which a
+  gateway package calls before its company: `Validate` answers the first failing check's code (reference, token,
+  idempotency key, amount, currency) or none, and `AsResult<T>` offers it as a Declined result.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
