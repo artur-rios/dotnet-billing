@@ -106,6 +106,8 @@ graph LR
 | FR-CO-10 | The system shall define `BillingCycles` with exactly the values Monthly and Yearly. |
 | FR-CO-11 | The system shall define `WebhookReading` as a closed hierarchy whose only cases are `Invalid`, `Unreadable` and `Event`. |
 | FR-CO-12 | The system shall document on `IBillingProvider.ReadWebhook` that it reads a request without acting on it, and that it parses the body only after the signature verifies against the `now` passed in. |
+| FR-CO-13 | `CreateCheckoutAsync`, `CancelCheckoutAsync`, `ChangePlanAsync`, `ChangeQuantityAsync` and `CancelSubscriptionAsync` shall take a required `idempotencyKey`, and the system shall document on each that a repeat with the same key does nothing more than the first call, and that a provider package passes the key to its provider or, for a provider that takes none, says so in its documentation (BR-47). |
+| FR-CO-14 | `IdempotencyKeys.Validate(key)` shall answer `billing.idempotency_key_missing` for a key that is null, empty or white space, `billing.idempotency_key_too_long` for one longer than 255 characters, and no error code otherwise; a provider package checks the key with it, first, and answers its code Rejected with no provider call. |
 
 ### 3.2 Neutral States and Records
 
@@ -127,6 +129,7 @@ graph LR
 | FR-SS-14 | Creating a `PriceAmount` or a `ProviderPurchase` with a negative amount, or a `Price` with no amount or with two amounts in the same currency, shall throw `ArgumentException`. |
 | FR-SS-15 | Creating a `PriceAmount` or a `ProviderPurchase` with a currency code that is not three ASCII letters shall throw `ArgumentException`; the code shall be stored upper-case. |
 | FR-SS-16 | The system shall document on every `Reference` field of `ProviderSubscription` and `ProviderPurchase` that it is set only when the reference's proof verified, and null otherwise. |
+| FR-SS-17 | The system shall define `SubscriptionCancellationTimings` with exactly the values Immediately and AtPeriodEnd, and document on `CancelSubscriptionAsync` that Immediately ends the subscription now, and that AtPeriodEnd sets it to cancel at the end of its period, after which it keeps its state, reports `CancelsAtPeriodEnd` and `CancelsAt`, and is answered NotCanceled by `GetSubscriptionStateAsync` until the provider ends it (BR-49). |
 
 ### 3.3 Checkout Requests
 
@@ -144,12 +147,14 @@ graph LR
 | FR-CK-10 | `CheckoutRequestValidator` shall answer `billing.unknown_plan` for a Subscription request whose plan code and cycle the given plan map does not hold, and `billing.unknown_product` for a Purchase request whose product code it does not hold. |
 | FR-CK-11 | `CheckoutRequestValidator` shall answer `billing.unknown_coupon` for a request whose coupon code is empty or not in the given coupon map. |
 | FR-CK-12 | `CheckoutRequestValidator` shall answer `billing.style_not_supported` for a request whose style is not among the styles the provider passes as supported. |
-| FR-CK-13 | `CheckoutRequestValidator` shall answer no error code for a request that passes every check, and shall make its checks in the order FR-CK-06 to FR-CK-12, answering the first that fails. |
+| FR-CK-13 | `CheckoutRequestValidator` shall answer no error code for a request that passes every check, and shall make its checks in the order FR-CK-06 to FR-CK-12 and then FR-CK-20, answering the first that fails. |
 | FR-CK-14 | `CheckoutRequestValidator` shall offer its answer as a Rejected `BillingResult<T>` for any `T`, so a provider can return it unchanged before calling its API. |
-| FR-CK-15 | The system shall define `BillingErrorCodes` holding every library error code: `billing.reference_missing`, `billing.reference_too_long`, `billing.quantity_invalid`, `billing.cycle_invalid`, `billing.unknown_plan`, `billing.unknown_product`, `billing.unknown_coupon`, `billing.style_not_supported`, `billing.style_not_configured` and `billing.quantity_not_supported`. |
+| FR-CK-15 | The system shall define `BillingErrorCodes` holding every library error code: `billing.reference_missing`, `billing.reference_too_long`, `billing.quantity_invalid`, `billing.cycle_invalid`, `billing.unknown_plan`, `billing.unknown_product`, `billing.unknown_coupon`, `billing.style_not_supported`, `billing.style_not_configured`, `billing.email_invalid`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long` and `billing.quantity_not_supported`. |
 | FR-CK-16 | Every library error code shall start with `billing.`, a prefix no provider's error code uses. |
 | FR-CK-17 | The system shall define `CheckoutSession` with the fields of §4.7; its factory for a Hosted session shall require a URL, and its factory for an Embedded session shall require a URL or a client secret. |
 | FR-CK-18 | `CheckoutRequest` shall carry `AllowCustomerCoupons`, asking the provider to let the customer enter a coupon code on its checkout page. |
+| FR-CK-19 | `CheckoutRequest` shall carry an optional `CustomerEmail`, which the system shall document a provider uses to find or create its customer and to fill the email on its checkout page, the `CustomerId` winning when both are set (BR-48). |
+| FR-CK-20 | `CheckoutRequestValidator` shall answer `billing.email_invalid` for a request whose `CustomerEmail` is set but empty, longer than 254 characters, holds white space, or does not hold exactly one `@` with characters on both sides. |
 
 ### 3.4 Reference Proof
 
@@ -226,7 +231,7 @@ graph LR
 | FR-GC-11 | The system shall document on `GatewayOutcomes` that Declined is never to be retried unchanged nor sent to another company; that an Unavailable whose outcome is known may be retried or sent to another company or method; that after an Unavailable whose outcome is unknown, from a call that moves money or saves a card, the engine settles what happened (by the same call with the same idempotency key, the company's event, or `FindPaymentAsync`) before charging the bill anywhere else; and that NeedsCustomer waits for a step only the customer can take. |
 | FR-GC-12 | The system shall document on `IPaymentGateway.Company` that it is a stable, lowercase identifier usable as a URL path segment, and on `IPaymentGateway.Currencies` that it is a non-empty set of the upper-case ISO 4217 codes the company can charge on the configured account. |
 | FR-GC-13 | The system shall define `Money` with `Amount` (whole minor units) and `CurrencyCode`; creating one with a negative amount, or a currency code that is not three ASCII letters, shall throw `ArgumentException`, and the code shall be stored upper-case. |
-| FR-GC-14 | The system shall define `GatewayErrorCodes` holding every library error code the gateway contract uses: `billing.credentials_invalid`, `billing.reference_missing`, `billing.reference_too_long`, `billing.token_missing`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long`, `billing.amount_invalid`, `billing.currency_not_supported`, `billing.pix_currency_invalid` and `billing.card_currency_mismatch`; `billing.reference_missing` and `billing.reference_too_long` shall equal `BillingErrorCodes`' constants of the same name. |
+| FR-GC-14 | The system shall define `GatewayErrorCodes` holding every library error code the gateway contract uses: `billing.credentials_invalid`, `billing.reference_missing`, `billing.reference_too_long`, `billing.token_missing`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long`, `billing.amount_invalid`, `billing.currency_not_supported`, `billing.pix_currency_invalid` and `billing.card_currency_mismatch`; `billing.reference_missing`, `billing.reference_too_long`, `billing.idempotency_key_missing` and `billing.idempotency_key_too_long` shall equal `BillingErrorCodes`' constants of the same name. |
 | FR-GC-15 | `GatewayRequestValidator` shall check a gateway request against the gateway's `Currencies` and answer, in this order, the first that applies: `billing.reference_missing` or `billing.reference_too_long` (as FR-CK-06 and FR-CK-07); `billing.token_missing` for an empty entry, method, customer or payment token the request requires; `billing.idempotency_key_missing` or `billing.idempotency_key_too_long` (over 255 characters); `billing.amount_invalid` (FR-GO-02, FR-GO-08, FR-GO-11); `billing.pix_currency_invalid` for a Pix request not in BRL; `billing.currency_not_supported` for a currency not in `Currencies`. |
 | FR-GC-16 | `GatewayRequestValidator` shall answer no code for a request that passes every check, and shall offer its answer as a Declined `GatewayResult<T>` for any `T`, so a gateway package can return it unchanged before calling the company. |
 | FR-GC-17 | The system shall document that `billing.card_currency_mismatch` is answered by the gateway package, from the card's issuing country the company reports, before it asks the company to charge the card, since the library cannot know the country (BR-37). |
@@ -361,6 +366,7 @@ erDiagram
 | Reference | string | required, 1 to 200 characters | The app's reference. |
 | CustomerId | string? | optional | The provider's id of a returning customer. |
 | CouponCode | string? | optional; in the coupon map when set | The app's coupon code. |
+| CustomerEmail | string? | optional; well formed when set, at most 254 characters | The customer's email, for a provider to find or create its customer; `CustomerId` wins when both are set. |
 | AllowCustomerCoupons | bool | default false | Let the customer enter a code on the provider's page. |
 | Style | CheckoutStyles | required | Hosted or Embedded; no default, since not every provider supports both. |
 
@@ -477,12 +483,12 @@ erDiagram
 | Member | Description | Requirement |
 | --- | --- | --- |
 | `string Name` | Stable lowercase provider name. | FR-CO-09 |
-| `CreateCheckoutAsync(CheckoutRequest, CancellationToken)` → `BillingResult<CheckoutSession>` | Opens a checkout. | FR-CO-01, FR-CK-17 |
+| `CreateCheckoutAsync(CheckoutRequest, string idempotencyKey, CancellationToken)` → `BillingResult<CheckoutSession>` | Opens a checkout. | FR-CO-01, FR-CO-13, FR-CK-17 |
 | `GetCheckoutStateAsync(string checkoutId, CancellationToken)` → `BillingResult<CheckoutStatus>` | Reads where a checkout stands. | FR-CO-01, FR-SS-08 |
-| `CancelCheckoutAsync(string checkoutId, CancellationToken)` → `BillingResult<CheckoutCancellation>` | Cancels a checkout and reports how. | FR-CO-01, FR-SS-10 |
-| `ChangePlanAsync(string subscriptionId, string planCode, BillingCycles cycle, CancellationToken)` → `BillingResult<bool>` | Moves a subscription to another plan and cycle. | FR-CO-01 |
-| `ChangeQuantityAsync(string subscriptionId, int quantity, CancellationToken)` → `BillingResult<bool>` | Changes a subscription's seats. | FR-CO-01 |
-| `CancelSubscriptionAsync(string subscriptionId, CancellationToken)` → `BillingResult<bool>` | Cancels a subscription at once. | FR-CO-01 |
+| `CancelCheckoutAsync(string checkoutId, string idempotencyKey, CancellationToken)` → `BillingResult<CheckoutCancellation>` | Cancels a checkout and reports how. | FR-CO-01, FR-CO-13, FR-SS-10 |
+| `ChangePlanAsync(string subscriptionId, string planCode, BillingCycles cycle, string idempotencyKey, CancellationToken)` → `BillingResult<bool>` | Moves a subscription to another plan and cycle. | FR-CO-01, FR-CO-13 |
+| `ChangeQuantityAsync(string subscriptionId, int quantity, string idempotencyKey, CancellationToken)` → `BillingResult<bool>` | Changes a subscription's seats. | FR-CO-01, FR-CO-13 |
+| `CancelSubscriptionAsync(string subscriptionId, SubscriptionCancellationTimings timing, string idempotencyKey, CancellationToken)` → `BillingResult<bool>` | Cancels a subscription at once or at the end of its period. | FR-CO-01, FR-CO-13, FR-SS-17 |
 | `GetSubscriptionStateAsync(string subscriptionId, CancellationToken)` → `BillingResult<SubscriptionCancellationStates>` | Reads whether the provider canceled a subscription. | FR-CO-01, FR-SS-06 |
 | `CreatePortalSessionAsync(string customerId, string? subscriptionId, CancellationToken)` → `BillingResult<Uri>` | Opens the customer portal. | FR-CO-01 |
 | `GetPricesAsync(CancellationToken)` → `BillingResult<IReadOnlyList<Price>>` | Reads every configured price, each with its amount in every currency it is sold in. | FR-CO-01, FR-SS-13 |
@@ -495,7 +501,7 @@ erDiagram
 | `BillingResult<T>`, `BillingOutcomes` | The result model. | FR-CO-02 to FR-CO-08 |
 | `BillingCycles` | Monthly, Yearly. | FR-CO-10 |
 | `WebhookReading` (`Invalid`, `Unreadable`, `Event`) | A webhook's reading. | FR-CO-11 |
-| `SubscriptionStates`, `SubscriptionCancellationStates` | Neutral subscription states. | FR-SS-01, FR-SS-02, FR-SS-06 |
+| `SubscriptionStates`, `SubscriptionCancellationStates`, `SubscriptionCancellationTimings` | Neutral subscription states, and when a cancellation applies. | FR-SS-01, FR-SS-02, FR-SS-06, FR-SS-17 |
 | `ProviderSubscription` | A subscription as reported. | FR-SS-03 to FR-SS-05, FR-SS-16 |
 | `CheckoutStates`, `CheckoutStatus` | Neutral checkout state. | FR-SS-07, FR-SS-08 |
 | `CheckoutCancellationStates`, `CheckoutCancellation` | How a cancel ended. | FR-SS-09, FR-SS-10 |
@@ -508,7 +514,8 @@ erDiagram
 
 | Type | Members | Requirement |
 | --- | --- | --- |
-| `CheckoutRequestValidator` | `Validate(request, planMap, couponMap, supportedStyles)` → error code or none; `AsResult<T>()` | FR-CK-06 to FR-CK-14 |
+| `CheckoutRequestValidator` | `Validate(request, planMap, couponMap, supportedStyles)` → error code or none; `AsResult<T>()` | FR-CK-06 to FR-CK-14, FR-CK-20 |
+| `IdempotencyKeys` | `Validate(key)` → error code or none | FR-CO-14 |
 | `BillingErrorCodes` | The `billing.` constants | FR-CK-15, FR-CK-16 |
 | `ReferenceProof`, `ReferenceProofOptions` | `Sign`, `Verifies`, `Fields`, `ReadVerified` | FR-RF-01 to FR-RF-09 |
 | `PrefixedSettings` | `Required`, `Optional`, `Invalid` | FR-SE-01 to FR-SE-06 |
@@ -622,9 +629,9 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 
 | Feature | Requirements |
 | --- | --- |
-| F-01 Provider contract and results | FR-CO-01 through FR-CO-12 |
-| F-02 Neutral states and records | FR-SS-01 through FR-SS-16 |
-| F-03 Checkout requests | FR-CK-01 through FR-CK-18 |
+| F-01 Provider contract and results | FR-CO-01 through FR-CO-14 |
+| F-02 Neutral states and records | FR-SS-01 through FR-SS-17 |
+| F-03 Checkout requests | FR-CK-01 through FR-CK-20 |
 | F-04 Signed references | FR-RF-01 through FR-RF-09 |
 | F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
@@ -693,3 +700,6 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | BR-44 | FR-SE-01, FR-SE-04 |
 | BR-45 | FR-GC-18, FR-GC-19, FR-GC-20, FR-GC-21 |
 | BR-46 | FR-GN-03, FR-GN-06 |
+| BR-47 | FR-CO-13, FR-CO-14 |
+| BR-48 | FR-CK-19, FR-CK-20 |
+| BR-49 | FR-SS-17 |
