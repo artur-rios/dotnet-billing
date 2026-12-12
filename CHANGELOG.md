@@ -33,5 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   one-off product code (`code:id`) to the provider's id, and looks them up both ways (`IdFor`, `Find`). It fails
   start-up on a malformed entry, a repeated code or provider id, or, when the app passes its plan codes, any plan
   the map lacks or holds beyond them.
+- `CouponMap`, which reads the optional setting mapping the app's coupon codes to the provider's discount ids
+  (`code:id`), empty when unset (`CouponMap.Empty`), and answers `IdFor(code)` in any case. It fails start-up on a
+  malformed entry or a repeated code or discount id.
 
 [Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
