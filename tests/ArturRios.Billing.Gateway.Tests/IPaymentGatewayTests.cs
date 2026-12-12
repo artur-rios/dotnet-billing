@@ -35,6 +35,28 @@ public class IPaymentGatewayTests
     }
 
     [Fact]
+    public void GivenTheCardContract_WhenItsMembersAreListed_ThenItExtendsTheGatewayWithTheThreeCardCalls()
+    {
+        // Act
+        var methods = Methods(typeof(ICardGateway));
+
+        // Assert
+        Assert.Equal([typeof(IPaymentGateway)], typeof(ICardGateway).GetInterfaces());
+        Assert.Empty(Properties(typeof(ICardGateway)));
+        Assert.Equal(
+            new[]
+            {
+                $"{typeof(Task<GatewayResult<CardEntry>>)} PrepareCardEntryAsync({typeof(CardEntryRequest)}, " +
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<CardConfirmation>>)} ConfirmCardAsync({typeof(CardConfirmationRequest)}, " +
+                $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<CardConfirmation>>)} GetCardConfirmationAsync({typeof(string)}, " +
+                $"{typeof(CancellationToken)})"
+            }.Order(),
+            methods);
+    }
+
+    [Fact]
     public void GivenTheFactoryContract_WhenItsMembersAreListed_ThenTheyAreTheCompanyFieldsAndCreate()
     {
         // Act
