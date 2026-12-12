@@ -14,9 +14,8 @@ The provider contract is an extraction, not a new design: its starting point is 
 (`heimdall-api`, branch `develop`, commit `fe19831e`), made app-neutral and extended with what the
 next apps need.
 
-> **Status:** specification complete, implementation not started. There is no code yet: this
-> repository holds the specification, and `ArturRios.Billing` is not on nuget.org until its first
-> release, `0.1.0`.
+> **Status:** in development. The repository's scaffold is in place (M-01); the contract's use cases
+> are being built, and neither package is on nuget.org until their first release, `0.1.0`.
 
 ## What it does
 
@@ -165,7 +164,7 @@ request is opened.
 
 | Milestone | Delivers | Depends on | Issues | Status |
 |---|---|---|---|---|
-| [M-01 — Foundation](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/101) | The repository, solution, test project, CI scripts, `yggdrasil.yml` and documentation site (IR-01 to IR-13). | — | 1 | 0 / 1 closed |
+| [M-01 — Foundation](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/101) | The repository, solution, test project, CI scripts, `yggdrasil.yml` and documentation site (IR-01 to IR-13). | — | 1 | 1 / 1 closed |
 | [M-02 — The contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/102) | An app can code against `IBillingProvider`, its neutral records, states and results, validate a checkout request, and run with billing off. | M-01 | 3 | 0 / 3 closed |
 | [M-03 — Provider building blocks](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/103) | A provider package has everything it shares with the others: reference signing, settings under a prefix, the plan and coupon maps, and safe webhook authentication. | M-01, M-02 | 5 | 0 / 5 closed |
 | [M-04 — The payment-gateway contract](https://git.techcraftsmen.net/artur-rios/dotnet-billing/milestone/131) | A billing engine can code against `IPaymentGateway` and its card and Pix interfaces, with results that tell a decline from a company failure, idempotent money movements, no card data, and verified notifications. | M-01, M-02, M-03 | 7 | 0 / 7 closed |
@@ -179,7 +178,7 @@ view.
 
 | Issue | Work | Spec | Status |
 |---|---|---|---|
-| [#1](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/1) | Project scaffold and initial infrastructure | [Operations & Infrastructure](docs/requirements/Operations%20%26%20Infrastructure%20Document.md) | open |
+| [#1](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/1) | Project scaffold and initial infrastructure | [Operations & Infrastructure](docs/requirements/Operations%20%26%20Infrastructure%20Document.md) | done |
 
 ### M-02 — The contract
 
@@ -229,8 +228,7 @@ owner's version tag.
 
 ## Legal Details
 
-This project is licensed under the Artur Rios Attribution License, whose `LICENSE` file arrives with
-the foundation issue. It is free and open source: you may view, use, fork, modify, and extend it,
+This project is licensed under the [Artur Rios Attribution License](LICENSE). It is free and open source: you may view, use, fork, modify, and extend it,
 provided you credit the author, Artur Rios, with a link to
 [artur-rios.tech](https://artur-rios.tech) or
 [github.com/artur-rios](https://github.com/artur-rios).

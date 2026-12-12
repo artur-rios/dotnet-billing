@@ -150,7 +150,7 @@ With approval, push the branch and open a pull request from `feature/uc-##-…` 
 Forgejo. The description says what changes and why, how it was tested, and anything to do after
 merging, references the issue (`Closes #<issue-number>`), and ends with the Claude Code line when an
 agent wrote it. The use case's user-visible change goes into `CHANGELOG.md` under `[Unreleased]`.
-Jenkins runs the `test`, `coverage` and branch-policy checks and reports them on the pull request.
+Jenkins runs the `coverage` and branch-policy checks and reports them on the pull request.
 
 ### Step 8 — Human review and merge
 

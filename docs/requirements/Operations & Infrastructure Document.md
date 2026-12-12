@@ -106,11 +106,11 @@ dotnet-billing/
 | IR-02 | The library shall target the framework of the [Technology Stack Document](Technology%20Stack%20Document.md), with nullable reference types on, `LangVersion` `latest`, and its XML documentation file generated. |
 | IR-03 | The library shall be packable with `PackageId` `ArturRios.Billing`, its `<Version>` in the project file, starting at `0.1.0`, and the license, README and repository URL in its package metadata. |
 | IR-04 | The test project shall reference the library and the test packages of the Technology Stack Document, and every test shall carry a `Category` trait. |
-| IR-05 | `ci/test.sh` shall restore, check formatting with `dotnet format --verify-no-changes`, build in Release, and fail when any test has no `Category` trait. |
+| IR-05 | `ci/test.sh` shall restore, check formatting with `dotnet format --verify-no-changes`, build in Release, and fail when any test has no `Category` trait. The `coverage` check runs it first; it runs no test itself. |
 | IR-06 | `ci/coverage.sh` shall run every test once with coverage collected, fail when any test is skipped, and write the HTML coverage report. |
 | IR-07 | `ci/pack.sh` shall pack the library in Release with the version of the owner's tag, and fail when the project's `<Version>` differs. |
 | IR-08 | `ci/branch-policy.sh` shall fail a `release/x.y.z` pull request into `main` whose project `<Version>` is not `x.y.z`. |
-| IR-09 | `yggdrasil.yml` shall declare the `test` and `coverage` checks, the `branchPolicy` step, the documentation site's `deploy.inputs` on `coverage`, and the `publish.nuget` step, in the images of the Technology Stack Document. |
+| IR-09 | `yggdrasil.yml` shall declare the `coverage` check alone, which runs `ci/test.sh` before the tests (there is no separate `test` check, as in `dotnet-jwt`), the `branchPolicy` step, the documentation site's `deploy.inputs` on `coverage`, and the `publish.nuget` step, in the images of the Technology Stack Document. |
 | IR-10 | The repository shall hold `CHANGELOG.md` (Keep a Changelog, with an `[Unreleased]` section), `CONTRIBUTING.md` (branching, commits, tests and release flow), `LICENSE` (Artur Rios Attribution License), `README.md`, `.editorconfig` and `renovate.json`, as `dotnet-jwt` does. |
 | IR-11 | A Hugo documentation site under `docs/`, built by the repository's `Dockerfile`, shall document the package and serve the coverage report at `/coverage-report/`. |
 | IR-12 | The library shall reference no logging package and write no log. |
@@ -165,8 +165,8 @@ setting values — must never reach a log.
 
 ## 6. Build & Delivery
 
-1. **Pull request into `develop`:** Jenkins runs `test` (`ci/test.sh`) and `coverage`
-   (`ci/coverage.sh`), and yggdrasil's branch policy. Every check must be green before a human merges.
+1. **Pull request into `develop`:** Jenkins runs `coverage` (`ci/coverage.sh`, which runs
+   `ci/test.sh` first), and yggdrasil's branch policy. Every check must be green before a human merges.
 2. **Release:** a CHANGELOG pull request into `develop`, then `release/x.y.z` into `main`, where the
    branch policy also runs `ci/branch-policy.sh`.
 3. **Publish:** the owner's annotated tag `x.y.z` on `main`'s merge commit runs `publish.nuget`:
