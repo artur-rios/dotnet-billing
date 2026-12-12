@@ -59,4 +59,11 @@ internal static class GatewayFixtures
         ExpiresAt = PixExpiry,
         IdempotencyKey = "pix-bill-42"
     };
+
+    public static RefundRequest Refund(long amount = 990, string currency = "BRL") => new()
+    {
+        PaymentId = "pi_1",
+        Amount = new Money(amount, currency),
+        IdempotencyKey = "refund-bill-42"
+    };
 }
