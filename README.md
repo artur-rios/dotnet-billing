@@ -14,8 +14,8 @@ The provider contract is an extraction, not a new design: its starting point is 
 (`heimdall-api`, branch `develop`, commit `fe19831e`), made app-neutral and extended with what the
 next apps need.
 
-> **Status:** in development. The repository's scaffold is in place (M-01); the contract's use cases
-> are being built, and neither package is on nuget.org until their first release, `0.1.0`.
+> **Status:** `0.1.0`, the first release, is on nuget.org: the provider contract and the payment-gateway
+> contract are complete (M-01 to M-04). The provider and gateway packages build on them.
 
 ## What it does
 
@@ -121,7 +121,7 @@ the `requirements/` documents for the normative detail.
 Prerequisites: the .NET SDK listed in the [Technology Stack
 Document](docs/requirements/Technology%20Stack%20Document.md).
 
-Once `0.1.0` is published, add the package from nuget.org:
+Add the packages from nuget.org:
 
 ```bash
 dotnet add package ArturRios.Billing

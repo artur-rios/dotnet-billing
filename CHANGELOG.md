@@ -8,11 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
 ### Added
 
-- The repository scaffold: the `ArturRios.Billing` and `ArturRios.Billing.Gateway` projects, packable at
-  version 0.1.0 and empty so far, their test projects, the CI scripts and `yggdrasil.yml`, and the documentation
-  site.
+- The `ArturRios.Billing` and `ArturRios.Billing.Gateway` packages, released together under one version, and
+  their documentation site.
 - The provider contract, `IBillingProvider`, and what its calls answer: `BillingResult<T>` with its outcomes
   (Ok, Rejected, Unavailable); the neutral states (`SubscriptionStates`, `SubscriptionCancellationStates`,
   `SubscriptionCancellationTimings`, `CheckoutStates`, `CheckoutCancellationStates`, `BillingCycles`); the records
@@ -81,4 +82,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   carries the company's event id, its `GatewayEventTypes` type, the object it names, the engine's reference and
   when it occurred, with the dispute's id on Dispute events only.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/commits/branch/develop
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.1.0...develop
+[0.1.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/src/tag/0.1.0

@@ -13,10 +13,9 @@ This repository ships two packages, at one version:
 | `ArturRios.Billing` | The provider contract: `IBillingProvider`, its neutral types and results, the helpers every provider package shares, and a null provider for running with billing off. |
 | `ArturRios.Billing.Gateway` | The payment-gateway contract a billing engine uses to move money through a payment company: cards, saved methods, payments, refunds and notifications. |
 
-> The packages are being built. Their first release, `0.1.0`, publishes both to nuget.org; until then
-> this page describes what they will hold, and the
+> `0.1.0`, the first release, publishes both packages to nuget.org. The
 > [specifications](https://git.techcraftsmen.net/artur-rios/dotnet-billing/src/branch/develop/docs/requirements)
-> are the reference.
+> are the reference for how they behave.
 
 ## Requirements
 
