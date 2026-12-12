@@ -104,7 +104,7 @@ graph LR
 | **Description** | A provider package answers every call of `IBillingProvider` with a `BillingResult<T>` and the neutral states and records, so the app branches on outcomes and states without knowing the provider. |
 | **Preconditions** | The provider package implements `IBillingProvider`. |
 | **Postconditions** | The app holds a result whose outcome, value and error code, and whose neutral states and raw statuses, mean the same whatever the provider. |
-| **Requirements** | FR-CO-01, FR-CO-02, FR-CO-03, FR-CO-04, FR-CO-05, FR-CO-06, FR-CO-07, FR-CO-08, FR-CO-09, FR-CO-10, FR-CO-11, FR-CO-12, FR-SS-01, FR-SS-02, FR-SS-03, FR-SS-04, FR-SS-05, FR-SS-06, FR-SS-07, FR-SS-08, FR-SS-09, FR-SS-10, FR-SS-11, FR-SS-12, FR-SS-13, FR-SS-14, FR-SS-15, FR-SS-16 |
+| **Requirements** | FR-CO-01, FR-CO-02, FR-CO-03, FR-CO-04, FR-CO-05, FR-CO-06, FR-CO-07, FR-CO-08, FR-CO-09, FR-CO-10, FR-CO-11, FR-CO-12, FR-CO-13, FR-CO-14, FR-SS-01, FR-SS-02, FR-SS-03, FR-SS-04, FR-SS-05, FR-SS-06, FR-SS-07, FR-SS-08, FR-SS-09, FR-SS-10, FR-SS-11, FR-SS-12, FR-SS-13, FR-SS-14, FR-SS-15, FR-SS-16, FR-SS-17 |
 
 **Main Flow**
 
@@ -127,6 +127,9 @@ graph LR
 | AF-05 | The subscription is set to cancel at the end of its period. | `CancelsAtPeriodEnd` is true and `CancelsAt` holds the date, whatever the state. |
 | AF-06 | A record is built with a negative amount, a malformed currency, both a subscription and a purchase on one event, or an expiry missing from a NotCancelable cancellation. | `ArgumentException`: a programming error in the provider package, not a provider answer. |
 | AF-07 | The app's caller cancels the `CancellationToken`. | The call ends with `OperationCanceledException`. |
+| AF-08 | A creating or changing call carries a missing or over-long idempotency key. | Rejected, `billing.idempotency_key_missing` or `billing.idempotency_key_too_long`; no provider call. |
+| AF-09 | The app repeats a creating or changing call with the same key, after a timeout. | Nothing happens beyond the first call: the provider replays it, or the package's call is safe to repeat (BR-47). |
+| AF-10 | The app cancels a subscription AtPeriodEnd. | Ok with true; the subscription keeps its state, `CancelsAtPeriodEnd` is true with `CancelsAt`, and `GetSubscriptionStateAsync` answers NotCanceled until it ends. |
 
 ---
 
@@ -140,14 +143,14 @@ graph LR
 | **Description** | The app builds a checkout for a subscription or a one-off purchase; the provider package checks it with the library before calling its provider, so every provider refuses the same requests with the same library error codes. |
 | **Preconditions** | The provider package holds its plan map, its coupon map and the styles it supports. |
 | **Postconditions** | A valid request goes on to the provider; an invalid one is Rejected with a `billing.` code and the provider is not called. |
-| **Requirements** | FR-CK-01, FR-CK-02, FR-CK-03, FR-CK-04, FR-CK-05, FR-CK-06, FR-CK-07, FR-CK-08, FR-CK-09, FR-CK-10, FR-CK-11, FR-CK-12, FR-CK-13, FR-CK-14, FR-CK-15, FR-CK-16, FR-CK-17, FR-CK-18 |
+| **Requirements** | FR-CK-01, FR-CK-02, FR-CK-03, FR-CK-04, FR-CK-05, FR-CK-06, FR-CK-07, FR-CK-08, FR-CK-09, FR-CK-10, FR-CK-11, FR-CK-12, FR-CK-13, FR-CK-14, FR-CK-15, FR-CK-16, FR-CK-17, FR-CK-18, FR-CK-19, FR-CK-20 |
 
 **Main Flow**
 
 1. The app creates a request with `CheckoutRequest.ForSubscription(planCode, cycle, reference, …)` or
-   `CheckoutRequest.ForPurchase(productCode, reference, …)`, optionally setting quantity, customer,
-   coupon code, `AllowCustomerCoupons` and style.
-2. The app calls `CreateCheckoutAsync(request)`.
+   `CheckoutRequest.ForPurchase(productCode, reference, …)`, optionally setting quantity, customer (its
+   provider id or its email), coupon code, `AllowCustomerCoupons` and style.
+2. The app calls `CreateCheckoutAsync(request, idempotencyKey)`.
 3. The provider package passes the request, its plan map, its coupon map and its supported styles to
    `CheckoutRequestValidator`.
 4. The validator finds no fault and answers no error code.
@@ -165,8 +168,9 @@ graph LR
 | AF-05 | The plan code and cycle, or the product code, is not in the plan map. | Rejected, `billing.unknown_plan` or `billing.unknown_product`; no provider call. |
 | AF-06 | The coupon code is empty or not in the coupon map. | Rejected, `billing.unknown_coupon`; no provider call. |
 | AF-07 | The style is not one the provider supports. | Rejected, `billing.style_not_supported`; no provider call. |
-| AF-08 | Several checks fail. | The first in the order of AF-01 to AF-07 is answered. |
+| AF-08 | Several checks fail. | The first in the order of AF-01 to AF-07, then AF-10, is answered. |
 | AF-09 | A hosted session is built without a URL, or an embedded one with neither a URL nor a client secret. | `ArgumentException` in the provider package. |
+| AF-10 | The customer's email is set but malformed or longer than 254 characters. | Rejected, `billing.email_invalid`; no provider call. |
 
 ---
 
@@ -598,8 +602,8 @@ graph LR
 
 | Use Case | Requirements |
 | --- | --- |
-| UC-01: Express a provider call's result | FR-CO-01 to FR-CO-12, FR-SS-01 to FR-SS-16 |
-| UC-02: Validate a checkout request | FR-CK-01 to FR-CK-18 |
+| UC-01: Express a provider call's result | FR-CO-01 to FR-CO-14, FR-SS-01 to FR-SS-17 |
+| UC-02: Validate a checkout request | FR-CK-01 to FR-CK-20 |
 | UC-03: Sign and verify a reference | FR-RF-01 to FR-RF-09 |
 | UC-04: Read settings under a prefix | FR-SE-01 to FR-SE-06 |
 | UC-05: Read a plan map | FR-SE-07 to FR-SE-14 |

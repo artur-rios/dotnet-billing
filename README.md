@@ -21,8 +21,11 @@ next apps need.
 ## What it does
 
 - Defines `IBillingProvider`: start a checkout, read and cancel it, change a subscription's plan or
-  quantity, cancel a subscription, read whether the provider canceled it, open the customer portal,
-  read prices, and read a webhook.
+  quantity, cancel a subscription at once or at the end of its period, read whether the provider
+  canceled it, open the customer portal, read prices, and read a webhook.
+- Takes the app's **idempotency key** on every call that creates or changes something, so a retry
+  never opens two checkouts or applies a change twice, and the customer's **email** on a checkout,
+  for a first-time customer the provider does not know yet.
 - Sells **subscriptions and one-off purchases**, with **trials**, **quantities (seats)** and
   **coupons**, from the first version.
 - Offers **both checkout styles**: a provider-hosted page the customer is sent to, and an embedded
