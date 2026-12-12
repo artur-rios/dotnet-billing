@@ -174,11 +174,12 @@ Releases are the owner's call and follow `CONTRIBUTING.md`:
 1. A pull request into `develop` moves the `[Unreleased]` entries of `CHANGELOG.md` under the new
    version.
 2. A `release/x.y.z` branch and its pull request into `main`; the branch policy check requires the
-   project's `<Version>` to be `x.y.z`.
-3. Once merged, the owner's annotated tag `x.y.z` on the merge commit publishes the package to
-   nuget.org.
-4. The release is confirmed when the version is listed at
-   `https://api.nuget.org/v3-flatcontainer/arturrios.billing/index.json`.
+   `<Version>` of both library projects to be `x.y.z`.
+3. Once merged, the owner's annotated tag `x.y.z` on the merge commit publishes both packages,
+   `ArturRios.Billing` and `ArturRios.Billing.Gateway`, to nuget.org.
+4. The release is confirmed when the version is listed at both
+   `https://api.nuget.org/v3-flatcontainer/arturrios.billing/index.json` and
+   `https://api.nuget.org/v3-flatcontainer/arturrios.billing.gateway/index.json`.
 
 A tag is never moved or deleted.
 

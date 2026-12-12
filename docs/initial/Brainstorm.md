@@ -158,3 +158,26 @@ You are picking this up cold. Do this:
    touching it.
 6. **Keep this file** as the record of the starting point. Write decisions into `CHANGELOG.md`, the README and the
    docs site, not here.
+
+## Decided on 2026-12-12
+
+Paddle has not approved Heimdall, Polar cannot pay out to sellers in Brazil, and Stripe's Managed
+Payments is not open to them. Billing starts with **Stripe, the owner as the seller**, run by
+**Moneta**, the owner's own billing system, built on this family. The design is in `moneta-docs`:
+[Stripe-first billing](https://git.techcraftsmen.net/artur-rios/moneta-docs/src/branch/develop/docs/superpowers/specs/2026-12-12-stripe-first-billing-design.md).
+
+- **A second contract, `ArturRios.Billing.Gateway`**, shipped from this repository as a second
+  package. `IBillingProvider` leaves the subscription at the provider; a billing engine such as
+  Moneta owns its subscriptions and needs a payment company only to take cards in the company's own
+  fields, charge saved methods, start Pix payments, refund and read notifications. That is
+  `IPaymentGateway`, split by capability: `ICardGateway`, `IPixGateway` and, optionally,
+  `IPixAutomaticoGateway`.
+- **Prices in several currencies.** `Price` carries one amount per currency it is sold in, so an app
+  selling in BRL and USD reads both; the currency is settled at checkout.
+- **A new build order:** this repository's two packages, then the conformance kit
+  (`dotnet-billing-testing`), then the Stripe gateway package (`dotnet-billing-stripe`), then Moneta,
+  then `ArturRios.Billing.Moneta` (an `IBillingProvider` over Moneta's API, in `dotnet-billing-moneta`),
+  then Heimdall. Paddle, Polar and Stripe Billing as `IBillingProvider` come later.
+- **Moneta is the gateway contract's first consumer**, and Heimdall reaches Moneta through
+  `IBillingProvider`, so an app still switches provider by package and settings.
+

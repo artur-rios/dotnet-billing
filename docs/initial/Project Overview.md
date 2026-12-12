@@ -11,7 +11,13 @@ needs. Each payment provider implements the contract in its own package (`ArturR
 picks a provider at start-up, so changing provider means changing a package and its settings, not the
 app.
 
-The package is an **extraction**, not a new design: its starting point is Heimdall's billing seam
+The repository also ships a second package, **`ArturRios.Billing.Gateway`**: the contract a
+**billing engine** — an app that runs plans, renewals and retries itself, such as Moneta — uses to
+reach a payment company only to move money. `IPaymentGateway` takes cards in the company's own
+fields, charges saved methods, starts Pix payments, refunds, and reads the company's notifications;
+each company implements it in its own package (`ArturRios.Billing.Stripe.Gateway` first).
+
+The provider contract is an **extraction**, not a new design: its starting point is Heimdall's billing seam
 (`heimdall-api`, branch `develop`, commit `fe19831e`, release 8.3.0), made app-neutral and extended
 with what the next apps need.
 
@@ -35,7 +41,9 @@ with what the next apps need.
 | **Heimdall** (`heimdall-api`) | The first consumer: its billing seam is where the contract comes from. It moves onto the packages in its own session, outside this repository's work. |
 | **The owner's other .NET APIs** (Fortuna, Cerberus and the ones after them) | Subscriptions and one-off purchases behind one interface, with their own setting names and their own record ids. Their UIs are Flutter apps. |
 | **The provider packages** (`dotnet-billing-paddle`, `-polar`, `-stripe`) | The interface to implement, the neutral types to map to, and the shared helpers. |
-| **The conformance kit** (`dotnet-billing-testing`) | The contract it tests every provider against. |
+| **The conformance kit** (`dotnet-billing-testing`) | The contracts it tests every provider and gateway against. |
+| **Moneta** (`moneta-api`) | The first billing engine: `IPaymentGateway` and its method interfaces, with one gateway package per payment company. |
+| **The gateway packages** (`ArturRios.Billing.Stripe.Gateway` first; Pagar.me, PagBank and PayPal later) | The gateway interfaces to implement and the neutral types to map to. |
 
 ## What It Does
 
@@ -60,6 +68,11 @@ with what the next apps need.
 - Returns **results, not exceptions**: every provider call answers Ok, Rejected (with the provider's
   error code) or Unavailable.
 - Provides `NullBillingProvider`, for when billing is off.
+- Lets a **price** carry one amount per currency, so an app selling in BRL and USD reads both.
+- In `ArturRios.Billing.Gateway`, defines **`IPaymentGateway`** and its method interfaces —
+  `ICardGateway`, `IPixGateway` and `IPixAutomaticoGateway` — with results that tell a decline from a
+  company failure and from a step only the customer can take, idempotency keys on every call that moves
+  money, no card data beyond the company's token, and verified, neutral notifications.
 - Provides shared helpers: reading settings under an app-chosen prefix, reading the plan map and the
   coupon map from one setting each, constant-time signature comparison, and a webhook header
   dictionary that ignores case.
@@ -75,13 +88,18 @@ with what the next apps need.
   Heimdall's `IPlanPrices`.
 - **Provide a UI.** Heimdall's Flutter `HostedCheckout` could become a Dart package later; that is
   separate work, not this repository.
-- **Talk to a provider.** This package makes no network call; the provider packages do.
+- **Talk to a provider or a company.** Neither package makes a network call; the provider and
+  gateway packages do.
+- **Run a billing engine.** Renewals, retries, fallback between companies and every other payment
+  policy stay in the engine (Moneta).
 - **Move Heimdall onto the packages.** That happens in `heimdall-api`, in its own session.
 
 ## How Success Is Measured
 
 - The package depends on no app: no Heimdall name, type, variable or plan code survives in it.
 - The Paddle, Polar and Stripe packages implement the contract, and each passes the conformance kit.
-- `0.1.0` is published on nuget.org with every capability above.
+- `0.1.0` of both packages is published on nuget.org with every capability above.
+- `ArturRios.Billing.Stripe.Gateway` implements the gateway contract and passes the gateway
+  conformance kit, and Moneta runs on it with no Stripe type outside that package.
 - An app can switch provider by changing the package it registers and its settings, with no change to
   the code that calls `IBillingProvider`.
