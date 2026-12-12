@@ -32,8 +32,9 @@ The library has no runtime surface of its own, so it has no health or monitoring
 
 ### 2.1 Overview
 
-The repository holds one packable class library, `ArturRios.Billing`, one xUnit test project, the CI
-scripts the owner's yggdrasil catalog runs, and a Hugo documentation site. The scaffold establishes the
+The repository holds two packable class libraries, `ArturRios.Billing` and `ArturRios.Billing.Gateway`,
+one xUnit test project for each, the CI scripts the owner's yggdrasil catalog runs, and a Hugo
+documentation site. The two packages share one version and are published together from one tag. The scaffold establishes the
 solution, the package metadata, the test project with its category rule, the CI checks and the release
 mechanics; every use case then adds types to the library and tests to the test project.
 
@@ -43,7 +44,9 @@ mechanics; every use case then adds types to the library and tests to the test p
 graph TD
     subgraph Solution["src/ArturRios.Billing.sln"]
         LIB[ArturRios.Billing<br/>contract, records, helpers, null provider]
+        GW[ArturRios.Billing.Gateway<br/>gateway contract, records, validator]
         TESTS[ArturRios.Billing.Tests<br/>unit tests]
+        GWTESTS[ArturRios.Billing.Gateway.Tests<br/>unit tests]
     end
 
     subgraph Consumers["Other repositories"]
@@ -53,7 +56,12 @@ graph TD
     end
 
     TESTS --> LIB
+    GWTESTS --> GW
+    GW --> LIB
     KIT --> LIB
+    KIT --> GW
+    GWP[Gateway packages] --> GW
+    ENG[Billing engines] --> GW
     PP --> LIB
     APP --> LIB
     LIB --> DI[Dependency-injection abstractions]
@@ -65,10 +73,12 @@ graph TD
 dotnet-billing/
 ├── src/
 │   ├── ArturRios.Billing.sln
-│   ├── ArturRios.Billing.csproj
-│   └── …                         contract, records, helpers (see the Testing Specification §4)
+│   ├── ArturRios.Billing/        ArturRios.Billing.csproj: contract, records, helpers
+│   └── ArturRios.Billing.Gateway/ ArturRios.Billing.Gateway.csproj: the gateway contract
+│                                 (see the Testing Specification §4)
 ├── tests/
-│   └── ArturRios.Billing.Tests.csproj
+│   ├── ArturRios.Billing.Tests/
+│   └── ArturRios.Billing.Gateway.Tests/
 ├── ci/
 │   ├── test.sh                   restore, format check, Release build, category check
 │   ├── coverage.sh               every test once with coverage, HTML report
@@ -92,7 +102,7 @@ dotnet-billing/
 
 | ID | Requirement |
 | --- | --- |
-| IR-01 | The solution shall be `src/ArturRios.Billing.sln`, holding the library project `src/ArturRios.Billing.csproj` and the test project `tests/ArturRios.Billing.Tests.csproj`. |
+| IR-01 | The solution shall be `src/ArturRios.Billing.sln`, holding the library projects `src/ArturRios.Billing/ArturRios.Billing.csproj` and `src/ArturRios.Billing.Gateway/ArturRios.Billing.Gateway.csproj` and the test projects `tests/ArturRios.Billing.Tests/ArturRios.Billing.Tests.csproj` and `tests/ArturRios.Billing.Gateway.Tests/ArturRios.Billing.Gateway.Tests.csproj`, one folder per project. |
 | IR-02 | The library shall target the framework of the [Technology Stack Document](Technology%20Stack%20Document.md), with nullable reference types on, `LangVersion` `latest`, and its XML documentation file generated. |
 | IR-03 | The library shall be packable with `PackageId` `ArturRios.Billing`, its `<Version>` in the project file, starting at `0.1.0`, and the license, README and repository URL in its package metadata. |
 | IR-04 | The test project shall reference the library and the test packages of the Technology Stack Document, and every test shall carry a `Category` trait. |
@@ -105,6 +115,10 @@ dotnet-billing/
 | IR-11 | A Hugo documentation site under `docs/`, built by the repository's `Dockerfile`, shall document the package and serve the coverage report at `/coverage-report/`. |
 | IR-12 | The library shall reference no logging package and write no log. |
 | IR-13 | The repository shall build and its tests pass with only the .NET SDK installed: no database, container or network service is needed. |
+| IR-14 | `ArturRios.Billing.Gateway` shall be packable with `PackageId` `ArturRios.Billing.Gateway`, reference `ArturRios.Billing` as a project reference (a package dependency at the same version once packed), and carry the same `<Version>` and package metadata as `ArturRios.Billing`. |
+| IR-15 | `ci/pack.sh` shall pack both libraries with the version of the owner's tag, and fail when either project's `<Version>` differs from it or from the other's; `ci/branch-policy.sh` shall check both projects' `<Version>`. |
+| IR-16 | `yggdrasil.yml`'s `publish.nuget` step shall push both packages from the one tag. |
+| IR-17 | The gateway library shall reference no logging package and write no log, as IR-12. |
 
 ---
 
@@ -156,10 +170,12 @@ setting values — must never reach a log.
 2. **Release:** a CHANGELOG pull request into `develop`, then `release/x.y.z` into `main`, where the
    branch policy also runs `ci/branch-policy.sh`.
 3. **Publish:** the owner's annotated tag `x.y.z` on `main`'s merge commit runs `publish.nuget`:
-   `ci/pack.sh` packs the version without credentials, and yggdrasil pushes the package to nuget.org.
+   `ci/pack.sh` packs both libraries at that version without credentials, and yggdrasil pushes both
+   packages to nuget.org.
 4. **Documentation:** the docs site deploys with the `coverage` check's report as its input.
-5. **Confirmation:** the version is listed at
-   `https://api.nuget.org/v3-flatcontainer/arturrios.billing/index.json`.
+5. **Confirmation:** the version is listed at both
+   `https://api.nuget.org/v3-flatcontainer/arturrios.billing/index.json` and
+   `https://api.nuget.org/v3-flatcontainer/arturrios.billing.gateway/index.json`.
 
 Adding the repository to the yggdrasil catalog (`catalog.yaml`) and setting up the GitHub mirror are the
 owner's steps, outside this repository.
@@ -174,3 +190,4 @@ owner's steps, outside this repository.
 | CI scripts and pipeline | IR-05 through IR-09 |
 | Repository files and documentation site | IR-10 through IR-11 |
 | Self-containment | IR-12 through IR-13 |
+| The gateway package | IR-14 through IR-17 |

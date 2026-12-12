@@ -10,6 +10,10 @@ purchases, the neutral records and enums that cross it, a null provider for when
 the helpers every provider package needs. Each payment provider implements the contract in its own
 package, and a conformance kit holds them all to it.
 
+A second package, **ArturRios.Billing.Gateway**, defines the payment-gateway contract a **billing
+engine** uses — an app, such as Moneta, that owns its subscriptions and needs a payment company only to
+move money: `IPaymentGateway` and its method interfaces for cards, Pix and Pix Automático.
+
 ### 1.2 Scope
 
 **In scope:**
@@ -22,6 +26,11 @@ package, and a conformance kit holds them all to it.
 - Reading provider settings under an app-chosen prefix, the plan map and the coupon map.
 - Webhook helpers: constant-time comparison, case-insensitive headers, timestamp tolerance.
 - `NullBillingProvider`, for when billing is off.
+- Prices in several currencies: one amount per currency a price is sold in.
+- In `ArturRios.Billing.Gateway`: `IPaymentGateway`, `ICardGateway`, `IPixGateway` and
+  `IPixAutomaticoGateway`; the gateway result model; card entry and confirmation, saved-method charges,
+  Pix payments, refunds and payment reads; verified, neutral company notifications; and the request
+  validator.
 
 **Out of scope:**
 
@@ -30,7 +39,9 @@ package, and a conformance kit holds them all to it.
 - Billing policy: grace and deletion periods, the billing pass, which plans exist and what they allow,
   and price caches such as Heimdall's `IPlanPrices`.
 - Any UI, including the Flutter checkout.
-- Network calls to a provider: those are the provider packages'.
+- Network calls to a provider or a company: those are the provider and gateway packages'.
+- A billing engine's policy: renewals, retries, fallback between companies, refunds' rules and every
+  other decision stay in the engine (Moneta).
 - Moving Heimdall, or any other app, onto the packages: each app does that in its own session.
 
 ### 1.3 Definitions and Acronyms
@@ -57,6 +68,11 @@ package, and a conformance kit holds them all to it.
 | **Billing off** | An app running with `NullBillingProvider`, as if no provider were reachable. |
 | **Minor units** | The smallest unit of a currency (cents), in which every amount is expressed. |
 | **HMAC** | Hash-based message authentication code; here always HMAC-SHA256. |
+| **Billing engine** | An app that runs billing itself — plans, renewals, retries — and calls `IPaymentGateway` only to move money; Moneta is the first. |
+| **Payment gateway** | One payment company behind `IPaymentGateway`, implemented in a gateway package such as `ArturRios.Billing.Stripe.Gateway`. |
+| **Gateway result** | How a gateway call ended: Succeeded, Declined, NeedsCustomer or Unavailable. |
+| **Entry token** | The opaque value a company's browser library returns once the customer typed a card. |
+| **Saved method** | A card saved at the company, known only by its token, brand, last four digits, expiry and issuing country. |
 
 ---
 
@@ -71,6 +87,13 @@ Heimdall's billing into each would leave several copies to fix.
 Paddle's domain review has also rejected Heimdall several times. With only one provider implemented,
 a rejection leaves an app nothing to switch to. A neutral contract with Paddle, Polar and Stripe behind
 it turns the provider into a package and a set of settings.
+
+On 2026-12-12 Paddle had still not approved Heimdall, Polar could not pay out to sellers in Brazil, and
+Stripe's Managed Payments was not open to them. The owner's apps will therefore be billed by **Moneta**,
+the owner's own billing engine, with Stripe moving the money. A billing engine needs a lower-level
+contract than `IBillingProvider`: one that charges a saved card when the engine says so, instead of
+leaving the subscription at the provider. Without it, Moneta would carry its own adapter per company,
+and none could be reused.
 
 ---
 
@@ -96,6 +119,8 @@ it turns the provider into a package and a set of settings.
 | Provider package authors | Implement the contract | Clear neutral types to map to, and shared helpers so each provider does not re-implement signing, settings or maps. |
 | App operators | Configure an app's provider | Settings under the app's own prefix, and start-up failures that name the wrong setting without printing secrets. |
 | Customers of the apps | Pay through a checkout | A checkout credited to the right account, and never to someone else's. |
+| Billing engine authors (Moneta) | Call `IPaymentGateway` | Results that tell a decline from a company failure, idempotency on every money movement, no card data, and one interface per way to pay. |
+| Gateway package authors | Implement the gateway contract | Neutral types to map each company's answers to. |
 | nuget.org users | Use the published packages | A documented, versioned contract and provider packages that behave alike. |
 
 ---
@@ -110,7 +135,10 @@ C4Context
     System(app, "App", "A .NET API such as Heimdall or Fortuna")
     System(core, "ArturRios.Billing", "The contract, neutral types, helpers and the null provider")
     System(providers, "Provider packages", "Paddle, Polar and Stripe implementations of the contract")
-    System(kit, "ArturRios.Billing.Testing", "Conformance tests every provider package runs")
+    System(kit, "ArturRios.Billing.Testing", "Conformance tests every provider and gateway package runs")
+    System(gw, "ArturRios.Billing.Gateway", "The payment-gateway contract for billing engines")
+    System(gwp, "Gateway packages", "Stripe first; Pagar.me, PagBank and PayPal later")
+    System(engine, "Billing engine", "Moneta")
     System_Ext(psp, "Payment provider", "Paddle, Polar or Stripe")
 
     Rel(dev, app, "Writes")
@@ -118,6 +146,10 @@ C4Context
     Rel(providers, core, "Implement the contract, use the helpers")
     Rel(kit, core, "Tests the contract")
     Rel(providers, psp, "Call the API, read its webhooks")
+    Rel(engine, gw, "Calls IPaymentGateway")
+    Rel(gwp, gw, "Implement the gateway contract")
+    Rel(gw, core, "Uses the shared helpers")
+    Rel(gwp, psp, "Call the company, read its notifications")
 ```
 
 ---
@@ -133,6 +165,8 @@ C4Context
 | F-05 | Provider settings and maps | Settings read under the app's prefix; the plan map and the coupon map, checked at start-up. |
 | F-06 | Webhook authentication helpers | Constant-time comparison, case-insensitive headers and timestamp tolerance, shared by every provider. |
 | F-07 | Billing off | `NullBillingProvider`, which answers every call Unavailable and reads every webhook as invalid. |
+| F-08 | Payment-gateway contract | `ArturRios.Billing.Gateway`: `IPaymentGateway` and its card, Pix and Pix Automático interfaces, for a billing engine that owns its subscriptions; results that tell a decline from a company failure, idempotent money movements, no card data, and verified notifications. |
+| F-09 | Prices in several currencies | A price carries one amount per currency it is sold in, so an app selling in BRL and USD reads both. |
 
 ---
 
@@ -195,7 +229,11 @@ proof — and is specified in the
   libraries.
 - No provider SDK type may appear in the neutral contract.
 - Every provider call answers a billing result; nothing a provider or the network does is thrown.
-- The library stores nothing, writes no logs and makes no network call.
+- The library stores nothing, writes no logs and makes no network call; neither does
+  `ArturRios.Billing.Gateway`.
+- No card data beyond the company's tokens, brand, last four digits, expiry and issuing country crosses
+  the gateway contract.
+- The two packages share one version and one release.
 - A reference is reported back only when its proof verifies.
 - The package is public on nuget.org from `0.1.0`; its versions follow semantic versioning.
 - There is no deadline for the first version.
@@ -207,6 +245,8 @@ proof — and is specified in the
 - The package builds and its unit tests pass with no reference to any app.
 - `ArturRios.Billing.Paddle`, `ArturRios.Billing.Polar` and `ArturRios.Billing.Stripe` implement the
   contract and each passes the conformance kit.
-- `0.1.0` is listed on nuget.org with every feature F-01 to F-07.
+- `0.1.0` of both packages is listed on nuget.org with every feature F-01 to F-09.
+- `ArturRios.Billing.Stripe.Gateway` implements the gateway contract and passes the gateway conformance
+  kit, and Moneta charges through it with no Stripe type outside that package.
 - An app can switch provider by changing the package it registers and its settings, with no change to
   the code that calls `IBillingProvider`.

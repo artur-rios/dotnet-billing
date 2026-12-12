@@ -35,7 +35,7 @@ upgrades; an upgrade changes this document in the same pull request.
 | Runtime / framework | **.NET 10** | The package targets `net10.0`, like every `ArturRios.*` library. |
 | SDK | **.NET SDK `10.0.404`** | The version the yggdrasil CI image pins (`mcr.microsoft.com/dotnet/sdk:10.0.404`); locally, the SDK in `~/.dotnet`. |
 | Language | **C#, `LangVersion` `latest`** | Tracks the newest language version the SDK supports. |
-| Language features | Nullable reference types, implicit usings, XML documentation file generated | Project-wide, in the library and test projects. |
+| Language features | Nullable reference types, implicit usings, XML documentation file generated | Project-wide, in both library projects and both test projects. |
 
 ---
 
@@ -43,7 +43,7 @@ upgrades; an upgrade changes this document in the same pull request.
 
 | Package | Version | Used by | Role |
 | --- | --- | --- | --- |
-| **Microsoft.Extensions.DependencyInjection.Abstractions** | latest stable at implementation time | `ArturRios.Billing` | `IServiceCollection`, for `AddNullBilling` and the providers' registration pattern. |
+| **Microsoft.Extensions.DependencyInjection.Abstractions** | latest stable at implementation time | `ArturRios.Billing`, `ArturRios.Billing.Gateway` | `IServiceCollection`, for `AddNullBilling` and the providers' registration pattern. |
 | **.NET base class library — `System.Security.Cryptography`** | ships with .NET 10 | `ArturRios.Billing` | HMAC-SHA256 and `CryptographicOperations.FixedTimeEquals`, for the reference proof and signature comparison. |
 
 The package takes no other dependency: it makes no network call, reads no configuration file and
@@ -56,7 +56,7 @@ writes no log.
 | Concern | Technology | Version | How it is used |
 | --- | --- | --- | --- |
 | Input validation | Hand-written checks (`CheckoutRequestValidator`, `PlanMap`, `CouponMap`, `PrefixedSettings`) | — | Checkout requests are checked before any provider call and answer a `billing.` error code; settings and maps are checked at start-up and fail naming the setting. No validation library. |
-| Error / result model | `BillingResult<T>` | — | Every provider call answers Ok, Rejected or Unavailable; nothing throws for a provider's answer. |
+| Error / result model | `BillingResult<T>`, `GatewayResult<T>` | — | Every provider call answers Ok, Rejected or Unavailable, and every gateway call Succeeded, Declined, NeedsCustomer or Unavailable; nothing throws for a provider's or a company's answer. |
 | Cryptography | .NET's HMAC-SHA256 | ships with .NET 10 | The reference proof and the constant-time comparisons. |
 | Configuration | A read function (`Func<string, string?>`) plus an app-chosen prefix | — | Providers read `{PREFIX}_{NAME}` variables through `PrefixedSettings`; the app passes its own reader, usually environment variables. |
 | Logging | None | — | The core writes no logs. Providers log through `Microsoft.Extensions.Logging`, per their own stack documents. |
@@ -77,7 +77,7 @@ canonical list of the tools and versions.
 | Test SDK | **Microsoft.NET.Test.Sdk** | `18.12.0` | The `dotnet test` host. |
 | Coverage collection | **coverlet.collector** | `10.1.1` | `--collect:"XPlat Code Coverage"` in `ci/coverage.sh`. |
 | Coverage report | **ReportGenerator** (`dotnet-reportgenerator-globaltool`) | `5.6.0` | The HTML report the docs site serves at `/coverage-report/`. |
-| Test doubles | Hand-written fakes | — | A fake `IBillingProvider` and a dictionary-backed settings reader; no mocking library. |
+| Test doubles | Hand-written fakes | — | A fake `IBillingProvider`, a fake `IPaymentGateway` for the validator's tests, and a dictionary-backed settings reader; no mocking library. The reusable fake gateway for engines lives in `ArturRios.Billing.Testing`. |
 
 ---
 
@@ -98,7 +98,7 @@ canonical list of the tools and versions.
 | --- | --- | --- | --- |
 | CI | **Jenkins**, driven by the owner's **yggdrasil** catalog | — | Runs the checks of `yggdrasil.yml` on every pull request and the publish step on a version tag. |
 | CI image | `mcr.microsoft.com/dotnet/sdk` | `10.0.404` | The image every .NET check runs in. |
-| Package feed | **nuget.org** | — | Where `ArturRios.Billing` is published, from `0.1.0`. |
+| Package feed | **nuget.org** | — | Where `ArturRios.Billing` and `ArturRios.Billing.Gateway` are published, from `0.1.0`, at one version. |
 | Dependency updates | **Renovate**, extending `artur-rios/yggdrasil//renovate/default` | — | Proposes version upgrades as pull requests. |
 
 ---

@@ -11,22 +11,27 @@ The concrete technology stack — platform and language versions, libraries, and
 the [Technology Stack Document](Technology%20Stack%20Document.md). This document states requirements
 and refers to that one for specific technologies and versions rather than restating them.
 
-"The system" below means the `ArturRios.Billing` package. Requirements on provider packages are stated
-as what the contract obliges them to do; each provider package's own requirements realize them, and
-the conformance kit checks them.
+"The system" below means the two packages this repository ships: `ArturRios.Billing`, the provider
+contract, and `ArturRios.Billing.Gateway`, the payment-gateway contract. Requirements on provider and
+gateway packages are stated as what the contracts oblige them to do; each package's own requirements
+realize them, and the conformance kit checks them.
 
 ### 1.2 Scope
 
-The system covers seven areas: the provider contract and its result model; the neutral states and
+The system covers ten areas: the provider contract and its result model; the neutral states and
 records; checkout requests and their validation; the reference proof; settings and the plan and coupon
-maps; webhook authentication helpers; and billing off.
+maps; webhook authentication helpers; billing off; and, in `ArturRios.Billing.Gateway`, the gateway
+contract and its results, the gateway operations, and gateway notifications.
 
 ### 1.3 Definitions
 
 | Term | Definition |
 | --- | --- |
 | **Provider call** | Any asynchronous member of `IBillingProvider`. |
-| **Library error code** | A `billing.`-prefixed error code the system itself returns in a Rejected result, never used by a provider. |
+| **Gateway call** | Any asynchronous member of `IPaymentGateway` or of an interface extending it. |
+| **Gateway package** | A package implementing `IPaymentGateway` for one payment company, such as `ArturRios.Billing.Stripe.Gateway`. |
+| **Billing engine** | The app that calls a gateway: it owns its subscriptions and bills, and decides retries and fallback. |
+| **Library error code** | A `billing.`-prefixed error code the system itself returns — in a Rejected billing result, or a Declined gateway result — never used by a provider or a company. |
 | **Provider id** | A provider's own identifier for a price, product or discount, as written in the plan or coupon map. |
 | **Setting** | An environment-style variable named `{PREFIX}_{NAME}`, read through the app's read function. |
 | **Prefix** | The app-chosen first part of every setting name, such as `HEIMDALL` or `FORTUNA`. |
@@ -45,6 +50,19 @@ graph LR
         PP[Provider packages]
         KIT[Conformance kit]
     end
+
+    subgraph ArturRios.Billing.Gateway
+        GC[Gateway contract and results]
+        GO[Gateway operations]
+        GN[Gateway notifications]
+    end
+
+    ENG[Billing engine] --> GC
+    GP[Gateway packages] --> GC
+    GP --> GO
+    GP --> GN
+    GN --> WH
+    GO --> CK
 
     subgraph ArturRios.Billing
         CO[Contract and results]
@@ -105,9 +123,9 @@ graph LR
 | FR-SS-10 | `CheckoutCancellation` shall carry an `ExpiresAt` time when its state is NotCancelable, and none otherwise; creating one that breaks this shall throw `ArgumentException`. |
 | FR-SS-11 | The system shall define `ProviderPurchase` with the fields of §4.4. |
 | FR-SS-12 | The system shall define `BillingProviderEvent` with the fields of §4.5; creating one that carries both a subscription and a purchase shall throw `ArgumentException`. |
-| FR-SS-13 | The system shall define `Price` with a code, a nullable cycle (null for a one-off product), an amount and a currency code. |
-| FR-SS-14 | Creating a `Price` or a `ProviderPurchase` with a negative amount shall throw `ArgumentException`. |
-| FR-SS-15 | Creating a `Price` or a `ProviderPurchase` with a currency code that is not three ASCII letters shall throw `ArgumentException`; the code shall be stored upper-case. |
+| FR-SS-13 | The system shall define `Price` with a code, a nullable cycle (null for a one-off product) and `Amounts`, a non-empty list of `PriceAmount` (an amount with its currency code), one per currency the price is sold in. |
+| FR-SS-14 | Creating a `PriceAmount` or a `ProviderPurchase` with a negative amount, or a `Price` with no amount or with two amounts in the same currency, shall throw `ArgumentException`. |
+| FR-SS-15 | Creating a `PriceAmount` or a `ProviderPurchase` with a currency code that is not three ASCII letters shall throw `ArgumentException`; the code shall be stored upper-case. |
 | FR-SS-16 | The system shall document on every `Reference` field of `ProviderSubscription` and `ProviderPurchase` that it is set only when the reference's proof verified, and null otherwise. |
 
 ### 3.3 Checkout Requests
@@ -190,6 +208,71 @@ graph LR
 | FR-NB-03 | `NullBillingProvider.ReadWebhook` shall answer `Invalid` for any headers, body and time. |
 | FR-NB-04 | `AddNullBilling` shall register `NullBillingProvider` as the `IBillingProvider` service, as a singleton. |
 | FR-NB-05 | `NullBillingProvider` shall need no setting and make no network call. |
+
+### 3.8 Gateway Contract and Results (GC)
+
+| ID | Requirement |
+| --- | --- |
+| FR-GC-01 | The system shall define `IPaymentGateway` with exactly the members listed in §5.4. |
+| FR-GC-02 | The system shall define `ICardGateway` and `IPixGateway`, each extending `IPaymentGateway` with exactly the members listed in §5.4. |
+| FR-GC-03 | **(later release)** The system shall define `IPixAutomaticoGateway`, extending `IPixGateway` with exactly the member listed in §5.4, for companies that take Pix Automático mandates. No company the family supports offers it to a Brazilian account yet (Stripe's support pages, 2026-12-12), so it ships with the first gateway package that implements it. |
+| FR-GC-04 | The system shall define `GatewayResult<T>` with the properties `Outcome`, `Value`, `Code`, `Message`, `CustomerAction` and `OutcomeUnknown`. |
+| FR-GC-05 | The system shall define `GatewayOutcomes` with exactly the values Succeeded, Declined, NeedsCustomer and Unavailable. |
+| FR-GC-06 | `GatewayResult<T>.Succeeded(value)` shall produce a Succeeded result carrying the value and no code, message or customer action. |
+| FR-GC-07 | `GatewayResult<T>.Declined(code, message)` shall produce a Declined result carrying the code, which is required and non-empty, the optional message, and no value. |
+| FR-GC-08 | `GatewayResult<T>.NeedsCustomer(customerAction, value)` shall produce a NeedsCustomer result carrying the customer action, which is required and non-empty, and the optional value (such as the payment waiting for the customer). |
+| FR-GC-09 | `GatewayResult<T>.Unavailable(message, outcomeUnknown)` shall produce an Unavailable result carrying the optional message, `OutcomeUnknown` as given (true when omitted), and no value, code or customer action; every other outcome has `OutcomeUnknown` false. A gateway package passes false only when it knows the request never reached the company or was refused before the company acted (a refused connection, a rate limit, rejected credentials). |
+| FR-GC-10 | The system shall document on `IPaymentGateway` that a gateway call never throws for anything the company or the network does, and that only the caller's own cancellation of its `CancellationToken` may end a call with `OperationCanceledException`. |
+| FR-GC-11 | The system shall document on `GatewayOutcomes` that Declined is never to be retried unchanged nor sent to another company; that an Unavailable whose outcome is known may be retried or sent to another company or method; that after an Unavailable whose outcome is unknown, from a call that moves money or saves a card, the engine settles what happened (by the same call with the same idempotency key, the company's event, or `FindPaymentAsync`) before charging the bill anywhere else; and that NeedsCustomer waits for a step only the customer can take. |
+| FR-GC-12 | The system shall document on `IPaymentGateway.Company` that it is a stable, lowercase identifier usable as a URL path segment, and on `IPaymentGateway.Currencies` that it is a non-empty set of the upper-case ISO 4217 codes the company can charge on the configured account. |
+| FR-GC-13 | The system shall define `Money` with `Amount` (whole minor units) and `CurrencyCode`; creating one with a negative amount, or a currency code that is not three ASCII letters, shall throw `ArgumentException`, and the code shall be stored upper-case. |
+| FR-GC-14 | The system shall define `GatewayErrorCodes` holding every library error code the gateway contract uses: `billing.credentials_invalid`, `billing.reference_missing`, `billing.reference_too_long`, `billing.token_missing`, `billing.idempotency_key_missing`, `billing.idempotency_key_too_long`, `billing.amount_invalid`, `billing.currency_not_supported`, `billing.pix_currency_invalid` and `billing.card_currency_mismatch`; `billing.reference_missing` and `billing.reference_too_long` shall equal `BillingErrorCodes`' constants of the same name. |
+| FR-GC-15 | `GatewayRequestValidator` shall check a gateway request against the gateway's `Currencies` and answer, in this order, the first that applies: `billing.reference_missing` or `billing.reference_too_long` (as FR-CK-06 and FR-CK-07); `billing.token_missing` for an empty entry, method, customer or payment token the request requires; `billing.idempotency_key_missing` or `billing.idempotency_key_too_long` (over 255 characters); `billing.amount_invalid` (FR-GO-02, FR-GO-08, FR-GO-11); `billing.pix_currency_invalid` for a Pix request not in BRL; `billing.currency_not_supported` for a currency not in `Currencies`. |
+| FR-GC-16 | `GatewayRequestValidator` shall answer no code for a request that passes every check, and shall offer its answer as a Declined `GatewayResult<T>` for any `T`, so a gateway package can return it unchanged before calling the company. |
+| FR-GC-17 | The system shall document that `billing.card_currency_mismatch` is answered by the gateway package, from the card's issuing country the company reports, before it asks the company to charge the card, since the library cannot know the country (BR-37). |
+| FR-GC-18 | The system shall define `IPaymentGatewayFactory` with exactly the members listed in §5.4, and `GatewayCredentialField` with a `Name`, a `Label` and `IsSecret`. |
+| FR-GC-19 | `IPaymentGatewayFactory.Create` shall answer Succeeded with a gateway for the account the credentials name, whose `Company` equals the factory's. |
+| FR-GC-20 | `IPaymentGatewayFactory.Create` shall answer Declined with `billing.credentials_invalid` for a credential field that is missing, empty or malformed, its message naming the field and never its value. |
+| FR-GC-21 | The system shall document that `IPaymentGatewayFactory.Create` makes no network call, and that the engine checks the credentials with the company through the created gateway's `CheckCredentialsAsync`. |
+
+### 3.9 Gateway Operations (GO)
+
+| ID | Requirement |
+| --- | --- |
+| FR-GO-01 | The system shall define `CardEntryModes` with exactly the values Pay, PayAndSave and Save. |
+| FR-GO-02 | The system shall define `CardEntryRequest` and `CardConfirmationRequest` with the fields of §4.8; their amount shall be greater than zero in the Pay and PayAndSave modes and zero in the Save mode, which the validator answers `billing.amount_invalid` otherwise. |
+| FR-GO-03 | The system shall define `CardEntry` with the fields of §4.8, and document that its `ClientKey` and `ClientData` are safe to send to the browser and never hold a secret key. |
+| FR-GO-04 | The system shall document on `ICardGateway.PrepareCardEntryAsync` that it returns what the browser needs to show the company's card fields and charges nothing. |
+| FR-GO-05 | The system shall document on `ICardGateway.ConfirmCardAsync` that it confirms the card the customer typed, by its entry token: a Succeeded answer carries a `CardConfirmation` with its `ConfirmationId` and, in Pay mode, a payment; in PayAndSave mode, a payment and the saved method; in Save mode, the saved method only. Creating a complete `CardConfirmation` that breaks this shall throw `ArgumentException`. |
+| FR-GO-06 | `ConfirmCardAsync` and `ChargeSavedMethodAsync` shall answer NeedsCustomer, with the company's customer action, when the company asks for a step only the customer can take: `ChargeSavedMethodAsync` with the payment in the NeedsCustomer state, and `ConfirmCardAsync`, in every mode, with a pending `CardConfirmation` holding its `ConfirmationId`, the payment in the NeedsCustomer state in Pay and PayAndSave modes, and no saved method. |
+| FR-GO-07 | The system shall define `SavedMethod` with the fields of §4.8; creating one whose `Last4` is not four digits, whose `ExpiryMonth` is not 1 to 12, or whose `IssuerCountry` is set but not two ASCII letters shall throw `ArgumentException`; the country shall be stored upper-case. |
+| FR-GO-08 | The system shall define `SavedMethodCharge` with the fields of §4.8, its amount greater than zero, and document on `ChargeSavedMethodAsync` that it charges the saved method with the customer absent (off-session). |
+| FR-GO-09 | The system shall define `GatewayPayment` with the fields of §4.8, and `GatewayPaymentStates` with exactly the values Pending, Succeeded, Failed, NeedsCustomer and Canceled. |
+| FR-GO-10 | The system shall document that a charge answered Succeeded may carry a payment still Pending, which only a gateway event or `GetPaymentAsync` settles. |
+| FR-GO-11 | The system shall define `RefundRequest` with the fields of §4.8, its amount greater than zero, and document on `RefundAsync` that it refunds the whole payment or part of it, and that a refund beyond what is left to refund is Declined with the company's code. |
+| FR-GO-12 | The system shall define `GatewayRefund` with the fields of §4.8, and `GatewayRefundStates` with exactly the values Pending, Succeeded and Failed. |
+| FR-GO-13 | The system shall document on `GetPaymentAsync` that it reads a payment's current state at the company, and that a payment id the company does not know is Declined with the company's code. |
+| FR-GO-14 | The system shall document on `RemoveSavedMethodAsync` that it answers Succeeded with true when the company removed the method, and Succeeded with false when the company no longer held it. |
+| FR-GO-15 | The system shall document on `CheckCredentialsAsync` that it answers Succeeded with true when the company accepts the configured credentials, Declined when it refuses them, and Unavailable when it cannot be reached. |
+| FR-GO-16 | The system shall define `PixChargeRequest` and `PixCharge` with the fields of §4.8, and document on `IPixGateway.StartPixPaymentAsync` that it returns the QR code payload to show the customer, and that the payment is confirmed only by a gateway event or `GetPaymentAsync`. |
+| FR-GO-17 | The system shall document that a gateway package passes every request's idempotency key to the company, or, for a company that takes none, says so in its documentation so the engine finds the payment by its reference before a retry, and documents how long its company keeps an idempotency key (BR-34). |
+| FR-GO-18 | The system shall document that a gateway package stores every request's `Reference` with the company's object, and reports it in the gateway events about that object. |
+| FR-GO-19 | **(later release)** The system shall define `PixMandateRequest` and `PixMandate` with the fields of §4.8, and document on `StartPixMandateAsync` that it starts a Pix Automático authorization the customer approves in their bank app, after which the mandate is charged through `ChargeSavedMethodAsync` with the mandate as the saved method. |
+| FR-GO-20 | The system shall document on `FindPaymentAsync` that it answers Succeeded with the payment the company holds under the engine's reference, the latest when there are several, or Succeeded with null when it holds none; and that a package documents how soon after a request the company can find it by reference, before which a null answer settles nothing. |
+| FR-GO-21 | The system shall document on `ICardGateway.GetCardConfirmationAsync` that it reads a card confirmation by its `ConfirmationId`: Succeeded with the complete `CardConfirmation` (FR-GO-05) once the customer's step succeeded; NeedsCustomer with the customer action while it is still open; Declined with the company's code when it failed; and Declined with the company's code for an id the company does not know. |
+
+### 3.10 Gateway Notifications (GN)
+
+| ID | Requirement |
+| --- | --- |
+| FR-GN-01 | The system shall define `GatewayNotification` with the fields of §4.8, its headers built with `WebhookHeaders.From`, so they match case-insensitively. |
+| FR-GN-02 | The system shall define `NotificationOutcomes` with exactly the values Accepted, Refused, Ignored and Unavailable, and `NotificationResult` carrying the outcome and an event set exactly when the outcome is Accepted; creating one that breaks this shall throw `ArgumentException`. |
+| FR-GN-03 | The system shall define `GatewayEvent` with the fields of §4.8, and `GatewayEventTypes` with exactly the values PaymentSucceeded, PaymentFailed, PaymentNeedsCustomer, RefundSucceeded, RefundFailed, DisputeOpened, DisputeUpdated, DisputeClosed, MethodSaved, MethodSaveFailed, MethodUpdated and MethodRemoved. |
+| FR-GN-04 | The system shall document on `ReadNotificationAsync` that it parses a notification's body only after the signature, or the company's equivalent check, verifies against the `now` passed in, and answers Refused for a missing, malformed, stale or wrong signature, without throwing. |
+| FR-GN-05 | The system shall document that a verified notification of a kind `GatewayEventTypes` does not cover is Ignored. |
+| FR-GN-06 | The system shall document that an Accepted event carries the company's own event id, the id of the object it names, the reference the engine set on that object when there is one, and the time the company says it occurred; and that the object is, by type, the payment (Payment events), the refund (Refund events), the disputed payment, with the dispute's id in `DisputeId` (Dispute events), the card confirmation's `ConfirmationId` (MethodSaved, MethodSaveFailed), or the saved method's token (MethodUpdated, MethodRemoved) (BR-46). |
+| FR-GN-07 | The system shall document that a company which signs nothing is verified by reading the named object back from the company, and that a reading that cannot reach the company answers Unavailable, so the engine is asked again. |
+| FR-GN-08 | The system shall document on `ReadNotificationAsync` that it never acts on a notification. |
 
 ---
 
@@ -292,8 +375,98 @@ erDiagram
 | CheckoutSession | ExpiresAt | DateTimeOffset? | optional | When the provider expires the checkout. |
 | Price | Code | string | required | Plan or product code. |
 | Price | Cycle | BillingCycles? | null for a one-off product | The plan's cycle. |
-| Price | Amount | long | zero or more | Minor units. |
-| Price | CurrencyCode | string | three letters, upper-case | ISO 4217 currency. |
+| Price | Amounts | IReadOnlyList&lt;PriceAmount&gt; | at least one; no currency twice | One amount per currency the price is sold in. |
+| PriceAmount | Amount | long | zero or more | Minor units. |
+| PriceAmount | CurrencyCode | string | three letters, upper-case | ISO 4217 currency. |
+
+### 4.8 Gateway Records
+
+```mermaid
+erDiagram
+    CARD_ENTRY_REQUEST ||--|| CARD_ENTRY : prepares
+    CARD_CONFIRMATION_REQUEST ||--|| CARD_CONFIRMATION : confirms
+    CARD_CONFIRMATION ||--o| GATEWAY_PAYMENT : "pays (Pay, PayAndSave)"
+    CARD_CONFIRMATION ||--o| SAVED_METHOD : "saves (PayAndSave, Save)"
+    SAVED_METHOD ||--o{ GATEWAY_PAYMENT : "charged by SavedMethodCharge"
+    GATEWAY_PAYMENT ||--o{ GATEWAY_REFUND : refunded
+    PIX_CHARGE ||--|| GATEWAY_PAYMENT : "is a"
+    NOTIFICATION_RESULT ||--o| GATEWAY_EVENT : "Accepted carries"
+```
+
+| Record | Field | Type | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| Money | Amount | long | zero or more | Minor units. |
+| Money | CurrencyCode | string | three letters, upper-case | ISO 4217 currency. |
+| GatewayResult&lt;T&gt; | Outcome | GatewayOutcomes | required | How the call ended. |
+| GatewayResult&lt;T&gt; | Value | T? | Succeeded; optional with NeedsCustomer | What the call produced. |
+| GatewayResult&lt;T&gt; | Code | string? | Declined only, required there | The refuser's code: the company's, the issuer's, or a `billing.` code. |
+| GatewayResult&lt;T&gt; | Message | string? | optional | The company's message, for the engine's records; never shown to customers as is. |
+| GatewayResult&lt;T&gt; | CustomerAction | string? | NeedsCustomer only, required there | What the company's browser library needs to run the customer's step. |
+| GatewayResult&lt;T&gt; | OutcomeUnknown | bool | true only with Unavailable | The company may have acted: the engine settles what happened before charging elsewhere (BR-32). |
+| CardEntryRequest | Amount | Money | above zero to pay; zero to save | What will be charged, or the currency a saved card will be charged in. |
+| CardEntryRequest | Mode | CardEntryModes | required | Pay, PayAndSave or Save. |
+| CardEntryRequest | Reference | string | 1 to 200 characters | The engine's identifier for the payment or method. |
+| CardEntryRequest | CustomerToken | string? | optional | The company's customer, when the engine already has one. |
+| CardEntry | Company | string | required | The gateway's company name. |
+| CardEntry | ClientKey | string | required | The company's publishable or public key. |
+| CardEntry | ClientData | IReadOnlyDictionary&lt;string, string&gt; | may be empty | Anything else the company's browser library needs (amount, currency, mode). |
+| CardConfirmationRequest | EntryToken | string | required | The opaque token the browser library returned. |
+| CardConfirmationRequest | Amount | Money | as CardEntryRequest | The same amount the entry was prepared for. |
+| CardConfirmationRequest | Mode | CardEntryModes | required | As prepared. |
+| CardConfirmationRequest | Reference | string | 1 to 200 characters | As prepared. |
+| CardConfirmationRequest | IdempotencyKey | string | 1 to 255 characters | The engine's key for this confirmation. |
+| CardConfirmationRequest | CustomerToken | string? | optional | As prepared. |
+| CardConfirmation | ConfirmationId | string | required | The company's id for this confirmation, read back by `GetCardConfirmationAsync`. |
+| CardConfirmation | Payment | GatewayPayment? | set in Pay and PayAndSave | The payment made, or waiting for the customer. |
+| CardConfirmation | Method | SavedMethod? | set in PayAndSave and Save once complete; unset while the customer's step is open | The card saved. |
+| SavedMethod | Token | string | required | The company's token for the card. |
+| SavedMethod | CustomerToken | string | required | The company's customer the card is saved to. |
+| SavedMethod | Brand | string | required | The card brand, as the company names it. |
+| SavedMethod | Last4 | string | four digits | The card's last four digits. |
+| SavedMethod | ExpiryMonth | int | 1 to 12 | Expiry month. |
+| SavedMethod | ExpiryYear | int | four digits | Expiry year. |
+| SavedMethod | IssuerCountry | string? | two letters, upper-case, when known | The card issuer's ISO 3166-1 country. |
+| SavedMethodCharge | MethodToken | string | required | The saved method to charge. |
+| SavedMethodCharge | CustomerToken | string | required | Its customer. |
+| SavedMethodCharge | Amount | Money | above zero | What to charge. |
+| SavedMethodCharge | Reference | string | 1 to 200 characters | The engine's identifier for the payment. |
+| SavedMethodCharge | IdempotencyKey | string | 1 to 255 characters | The engine's key for this charge. |
+| GatewayPayment | PaymentId | string | required | The company's payment id. |
+| GatewayPayment | Amount | Money | above zero | What the payment is for. |
+| GatewayPayment | State | GatewayPaymentStates | required | Pending, Succeeded, Failed, NeedsCustomer or Canceled. |
+| GatewayPayment | MethodToken | string? | optional | The saved method charged, when there is one. |
+| RefundRequest | PaymentId | string | required | The payment to refund. |
+| RefundRequest | Amount | Money | above zero | What to refund. |
+| RefundRequest | IdempotencyKey | string | 1 to 255 characters | The engine's key for this refund. |
+| GatewayRefund | RefundId | string | required | The company's refund id. |
+| GatewayRefund | PaymentId | string | required | The payment refunded. |
+| GatewayRefund | Amount | Money | above zero | What was refunded. |
+| GatewayRefund | State | GatewayRefundStates | required | Pending, Succeeded or Failed. |
+| PixChargeRequest | Amount | Money | above zero, BRL | What to charge. |
+| PixChargeRequest | Reference | string | 1 to 200 characters | The engine's identifier for the payment. |
+| PixChargeRequest | ExpiresAt | DateTimeOffset | required | When the QR code stops being payable. |
+| PixChargeRequest | IdempotencyKey | string | 1 to 255 characters | The engine's key for this charge. |
+| PixCharge | PaymentId | string | required | The company's payment id. |
+| PixCharge | QrCodePayload | string | required | The copy-and-paste code, also encoded in the QR code. |
+| PixCharge | QrCodeImage | Uri? | optional | An image of the QR code, when the company hosts one. |
+| PixCharge | ExpiresAt | DateTimeOffset | required | When the company stops accepting it. |
+| PixMandateRequest *(later release)* | MaximumAmount | Money | above zero, BRL | The most one charge may take. |
+| PixMandateRequest *(later release)* | Schedule | string | the company's schedule name, such as `monthly` | How often the engine may charge. |
+| PixMandateRequest *(later release)* | StartsOn | DateOnly | the company's minimum notice | First day a charge may happen. |
+| PixMandateRequest *(later release)* | Reference | string | 1 to 200 characters | The engine's identifier for the authorization. |
+| PixMandateRequest *(later release)* | IdempotencyKey | string | 1 to 255 characters | The engine's key for this request. |
+| PixMandate *(later release)* | MandateToken | string | required | The company's token for the mandate, charged as a saved method. |
+| PixMandate *(later release)* | CustomerAction | string | required | What the customer must approve in their bank app. |
+| GatewayNotification | Headers | IReadOnlyDictionary&lt;string, string&gt; | case-insensitive | The request's headers. |
+| GatewayNotification | Body | string | required | The request's body, unparsed. |
+| NotificationResult | Outcome | NotificationOutcomes | required | Accepted, Refused, Ignored or Unavailable. |
+| NotificationResult | Event | GatewayEvent? | set exactly when Accepted | The neutral event. |
+| GatewayEvent | EventId | string | required | The company's event id, for applying each at most once. |
+| GatewayEvent | Type | GatewayEventTypes | required | What happened. |
+| GatewayEvent | ObjectId | string | required | The object it names, by type (FR-GN-06): a payment, a refund, the disputed payment, a card confirmation or a saved method. |
+| GatewayEvent | DisputeId | string? | set on Dispute events only | The company's dispute id. |
+| GatewayEvent | Reference | string? | optional | The reference the engine set on that object. |
+| GatewayEvent | OccurredAt | DateTimeOffset | required | When the company says it occurred. |
 
 ---
 
@@ -312,7 +485,7 @@ erDiagram
 | `CancelSubscriptionAsync(string subscriptionId, CancellationToken)` → `BillingResult<bool>` | Cancels a subscription at once. | FR-CO-01 |
 | `GetSubscriptionStateAsync(string subscriptionId, CancellationToken)` → `BillingResult<SubscriptionCancellationStates>` | Reads whether the provider canceled a subscription. | FR-CO-01, FR-SS-06 |
 | `CreatePortalSessionAsync(string customerId, string? subscriptionId, CancellationToken)` → `BillingResult<Uri>` | Opens the customer portal. | FR-CO-01 |
-| `GetPricesAsync(CancellationToken)` → `BillingResult<IReadOnlyList<Price>>` | Reads every configured price. | FR-CO-01, FR-SS-13 |
+| `GetPricesAsync(CancellationToken)` → `BillingResult<IReadOnlyList<Price>>` | Reads every configured price, each with its amount in every currency it is sold in. | FR-CO-01, FR-SS-13 |
 | `ReadWebhook(IReadOnlyDictionary<string, string> headers, string body, DateTimeOffset now)` → `WebhookReading` | Authenticates and reads a webhook. | FR-CO-11, FR-CO-12 |
 
 ### 5.2 Result, State and Record Types
@@ -328,7 +501,7 @@ erDiagram
 | `CheckoutCancellationStates`, `CheckoutCancellation` | How a cancel ended. | FR-SS-09, FR-SS-10 |
 | `ProviderPurchase` | A one-off purchase as reported. | FR-SS-11, FR-SS-14 to FR-SS-16 |
 | `BillingProviderEvent` | One authentic event. | FR-SS-12 |
-| `Price` | A plan or product price. | FR-SS-13 to FR-SS-15 |
+| `Price`, `PriceAmount` | A plan or product price, one amount per currency. | FR-SS-13 to FR-SS-15 |
 | `CheckoutKinds`, `CheckoutStyles`, `CheckoutRequest`, `CheckoutSession` | Checkout requests and sessions. | FR-CK-01 to FR-CK-05, FR-CK-17, FR-CK-18 |
 
 ### 5.3 Helpers
@@ -345,6 +518,45 @@ erDiagram
 | `WebhookHeaders` | `From` | FR-WH-03, FR-WH-04 |
 | `WebhookClock` | `IsWithin` | FR-WH-05, FR-WH-06 |
 | `NullBillingProvider`, `AddNullBilling(IServiceCollection)` | Billing off | FR-NB-01 to FR-NB-05 |
+
+### 5.4 Gateway Interfaces (`ArturRios.Billing.Gateway`)
+
+| Interface | Member | Description | Requirement |
+| --- | --- | --- | --- |
+| `IPaymentGatewayFactory` | `string Company` | The company whose gateways it creates. | FR-GC-18 |
+| `IPaymentGatewayFactory` | `IReadOnlyList<GatewayCredentialField> CredentialFields` | The credential fields an account needs, and which are secret. | FR-GC-18 |
+| `IPaymentGatewayFactory` | `Create(IReadOnlyDictionary<string, string> credentials)` → `GatewayResult<IPaymentGateway>` | Creates one account's gateway, with no network call. | FR-GC-19 to FR-GC-21 |
+| `IPaymentGateway` | `string Company` | Stable lowercase company name. | FR-GC-12 |
+| `IPaymentGateway` | `IReadOnlySet<string> Currencies` | The currencies the account can charge. | FR-GC-12 |
+| `IPaymentGateway` | `CheckCredentialsAsync(CancellationToken)` → `GatewayResult<bool>` | Checks the configured credentials with the company. | FR-GO-15 |
+| `IPaymentGateway` | `ChargeSavedMethodAsync(SavedMethodCharge, CancellationToken)` → `GatewayResult<GatewayPayment>` | Charges a saved method off-session. | FR-GO-06, FR-GO-08, FR-GO-10 |
+| `IPaymentGateway` | `RefundAsync(RefundRequest, CancellationToken)` → `GatewayResult<GatewayRefund>` | Refunds a payment, whole or in part. | FR-GO-11 |
+| `IPaymentGateway` | `GetPaymentAsync(string paymentId, CancellationToken)` → `GatewayResult<GatewayPayment>` | Reads a payment's state. | FR-GO-13 |
+| `IPaymentGateway` | `FindPaymentAsync(string reference, CancellationToken)` → `GatewayResult<GatewayPayment?>` | Finds the payment the company holds under the engine's reference. | FR-GO-20 |
+| `IPaymentGateway` | `RemoveSavedMethodAsync(string methodToken, CancellationToken)` → `GatewayResult<bool>` | Removes a saved method at the company. | FR-GO-14 |
+| `IPaymentGateway` | `ReadNotificationAsync(GatewayNotification, DateTimeOffset now, CancellationToken)` → `NotificationResult` | Verifies and reads a company notification. | FR-GN-04 to FR-GN-08 |
+| `ICardGateway` | `PrepareCardEntryAsync(CardEntryRequest, CancellationToken)` → `GatewayResult<CardEntry>` | What the browser needs for the company's card fields. | FR-GO-04 |
+| `ICardGateway` | `ConfirmCardAsync(CardConfirmationRequest, CancellationToken)` → `GatewayResult<CardConfirmation>` | Confirms the typed card: pays, saves, or both. | FR-GO-05, FR-GO-06 |
+| `ICardGateway` | `GetCardConfirmationAsync(string confirmationId, CancellationToken)` → `GatewayResult<CardConfirmation>` | Reads a confirmation back once the customer's step is done. | FR-GO-21 |
+| `IPixGateway` | `StartPixPaymentAsync(PixChargeRequest, CancellationToken)` → `GatewayResult<PixCharge>` | Starts a Pix payment. | FR-GO-16 |
+| `IPixAutomaticoGateway` *(later release)* | `StartPixMandateAsync(PixMandateRequest, CancellationToken)` → `GatewayResult<PixMandate>` | Starts a Pix Automático authorization. | FR-GC-03, FR-GO-19 |
+
+### 5.5 Gateway Types and Helpers
+
+| Type | Description | Requirement |
+| --- | --- | --- |
+| `GatewayResult<T>`, `GatewayOutcomes` | The gateway result model. | FR-GC-04 to FR-GC-11 |
+| `Money` | An amount in minor units with its currency. | FR-GC-13 |
+| `GatewayCredentialField` | One credential field a company needs. | FR-GC-18 |
+| `GatewayErrorCodes` | The gateway's `billing.` constants. | FR-GC-14, FR-GC-17 |
+| `GatewayRequestValidator` | `Validate(request, currencies)` → code or none; `AsResult<T>()` | FR-GC-15, FR-GC-16 |
+| `CardEntryModes`, `CardEntryRequest`, `CardEntry`, `CardConfirmationRequest`, `CardConfirmation` | Card entry and confirmation. | FR-GO-01 to FR-GO-06, FR-GO-21 |
+| `SavedMethod`, `SavedMethodCharge` | Saved methods and their charges. | FR-GO-07, FR-GO-08 |
+| `GatewayPayment`, `GatewayPaymentStates` | Payments. | FR-GO-09, FR-GO-10, FR-GO-20 |
+| `RefundRequest`, `GatewayRefund`, `GatewayRefundStates` | Refunds. | FR-GO-11, FR-GO-12 |
+| `PixChargeRequest`, `PixCharge` | Pix payments. | FR-GO-16 |
+| `PixMandateRequest`, `PixMandate` *(later release)* | Pix Automático authorizations. | FR-GO-19 |
+| `GatewayNotification`, `NotificationResult`, `NotificationOutcomes`, `GatewayEvent`, `GatewayEventTypes` | Notifications. | FR-GN-01 to FR-GN-03 |
 
 ---
 
@@ -363,6 +575,9 @@ erDiagram
 | NFR-09 | Testability | No member of the system shall read the system clock; every time it needs is passed in. |
 | NFR-10 | Versioning | The package shall follow semantic versioning, starting at `0.1.0`, with every user-visible change recorded in `CHANGELOG.md`. |
 | NFR-11 | Thread safety | Every type of the system shall be immutable once created, or safe to use from several threads at once. |
+| NFR-12 | Portability | `ArturRios.Billing.Gateway` shall reference only `ArturRios.Billing` and the abstractions `ArturRios.Billing` already uses; `ArturRios.Billing` shall not reference `ArturRios.Billing.Gateway`. |
+| NFR-13 | Versioning | The two packages shall share one version and be released together, from one tag. |
+| NFR-14 | Security | No type of `ArturRios.Billing.Gateway` shall have a field for a card number, a security code or any card data beyond BR-35's. |
 
 No performance target is defined: the system does no I/O and holds no state.
 
@@ -378,6 +593,7 @@ authorization matrix. These checks stand in for it:
 | Webhook signature | The request is signed with the provider's webhook secret, within its tolerance of `now`, compared in constant time. | FR-CO-12, FR-WH-01, FR-WH-02, FR-WH-05 |
 | Reference proof | The proof is the HMAC of the reference under the key derived from the webhook secret and label. | FR-RF-01 to FR-RF-03, FR-RF-09 |
 | Key and environment | A provider's key matches its sandbox or live environment; each provider package checks it at start-up. | FR-SE-06 |
+| Gateway notification | The notification is verified by the company's signature, within its tolerance of `now`, or, for a company that signs nothing, by reading the object back from the company. | FR-GN-04, FR-GN-07, FR-WH-01, FR-WH-05 |
 
 ---
 
@@ -413,6 +629,8 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
 | F-07 Billing off | FR-NB-01 through FR-NB-05 |
+| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-21, FR-GN-01 through FR-GN-08 |
+| F-09 Prices in several currencies | FR-SS-13 through FR-SS-15 |
 
 | Area | Code |
 | --- | --- |
@@ -423,6 +641,9 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | Settings and Maps | SE |
 | Webhook Helpers | WH |
 | Billing Off | NB |
+| Gateway Contract and Results | GC |
+| Gateway Operations | GO |
+| Gateway Notifications | GN |
 
 | Business Rule | Realized by |
 | --- | --- |
@@ -455,3 +676,20 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | BR-27 | FR-SE-15, FR-SE-16 |
 | BR-28 | FR-SS-05 |
 | BR-29 | FR-CK-13, FR-CK-14, FR-CK-15, FR-CK-16 |
+| BR-30 | FR-GC-04, FR-GC-10 |
+| BR-31 | FR-GC-07, FR-GC-11, FR-GC-16 |
+| BR-32 | FR-GC-04, FR-GC-09, FR-GC-11, FR-GO-20 |
+| BR-33 | FR-GC-08, FR-GO-06, FR-GO-21 |
+| BR-34 | FR-GC-15, FR-GO-17, FR-GO-20 |
+| BR-35 | FR-GO-03, FR-GO-07 |
+| BR-36 | FR-GC-13, FR-GO-02, FR-GO-08, FR-GO-11 |
+| BR-37 | FR-GC-14, FR-GC-17 |
+| BR-38 | FR-GC-15, FR-GO-16 |
+| BR-39 | FR-GN-02, FR-GN-04, FR-GN-05, FR-GN-07, FR-GN-08 |
+| BR-40 | FR-GN-06 |
+| BR-41 | FR-GC-01, FR-GC-02, FR-GC-03 |
+| BR-42 | FR-SS-13, FR-SS-14 |
+| BR-43 | FR-GC-12 |
+| BR-44 | FR-SE-01, FR-SE-04 |
+| BR-45 | FR-GC-18, FR-GC-19, FR-GC-20, FR-GC-21 |
+| BR-46 | FR-GN-03, FR-GN-06 |

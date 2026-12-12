@@ -7,9 +7,17 @@ the one the owner's yggdrasil CI images pin.
 
 ## Application Type
 
-A class library, shipped as one NuGet package, `ArturRios.Billing`. It holds the contract (interface,
-neutral records and enums), `NullBillingProvider`, the reference-signing feature and the shared helpers.
-The provider packages and the conformance kit live in their own repositories and reference it.
+Two class libraries, shipped as two NuGet packages from one solution, at one version and from one
+release tag:
+
+- `ArturRios.Billing` holds the provider contract (interface, neutral records and enums),
+  `NullBillingProvider`, the reference-signing feature and the shared helpers.
+- `ArturRios.Billing.Gateway` holds the payment-gateway contract (`IPaymentGateway` and its method
+  interfaces, records, results and the request validator). It references `ArturRios.Billing` for the
+  shared helpers; `ArturRios.Billing` never references it.
+
+The provider packages, the gateway packages and the conformance kit live in their own repositories and
+reference these.
 
 ## Data Storage
 
@@ -33,8 +41,9 @@ part of the contract:
 ## Testing
 
 xUnit v3, with tests tagged `[Trait("Category", "Unit")]` and named Given-When-Then, as in
-`dotnet-jwt`. This package's own tests cover the records, `NullBillingProvider`, reference signing and
-the helpers. Provider behaviour is tested by the conformance kit (`dotnet-billing-testing`), which each
+`dotnet-jwt`. One test project per package: the provider contract's covers the records,
+`NullBillingProvider`, reference signing and the helpers; the gateway contract's covers its records,
+results and request validator. Provider behaviour is tested by the conformance kit (`dotnet-billing-testing`), which each
 provider package runs.
 
 ## External Dependencies
@@ -45,7 +54,7 @@ cryptography for HMAC-SHA256.
 
 ## Deployment
 
-- Published to **nuget.org** from `0.1.0`, by the owner's version tag, through the yggdrasil catalog's
+- Both packages published to **nuget.org** from `0.1.0`, by the owner's one version tag, through the yggdrasil catalog's
   `publish.nuget` step, as `dotnet-jwt` does.
 - CI on Jenkins through the repository's `yggdrasil.yml`. Adding the repository to the yggdrasil
   catalog is the owner's step.

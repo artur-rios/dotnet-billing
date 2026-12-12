@@ -16,9 +16,9 @@ The tools and versions used are defined in the
 [Technology Stack Document](Technology%20Stack%20Document.md); when the tests run in the delivery flow
 is defined in the [Development Workflow Document](Development%20Workflow%20Document.md).
 
-This package's tests cover the library itself. Whether a **provider** behaves as the contract says is
-tested by the conformance kit, `ArturRios.Billing.Testing`, which each provider package runs; it is not
-duplicated here.
+This repository's tests cover its two packages, each in its own test project. Whether a **provider**
+or a **gateway package** behaves as its contract says is tested by the conformance kit,
+`ArturRios.Billing.Testing`, which each provider and gateway package runs; it is not duplicated here.
 
 ## 2. Testing philosophy
 
@@ -38,17 +38,27 @@ duplicated here.
 | Artifact produced | Test kind | Test location |
 | --- | --- | --- |
 | Result model (`BillingResult<T>`, `BillingOutcomes`) | Unit | `tests/Results/` |
-| Neutral records with rules (`CheckoutCancellation`, `BillingProviderEvent`, `Price`, `ProviderPurchase`, `CheckoutSession`) | Unit | `tests/Records/` |
+| Neutral records with rules (`CheckoutCancellation`, `BillingProviderEvent`, `Price`, `PriceAmount`, `ProviderPurchase`, `CheckoutSession`) | Unit | `tests/Records/` |
 | Checkout requests and `CheckoutRequestValidator` | Unit | `tests/Checkout/` |
 | `ReferenceProof`, `ReferenceProofOptions` | Unit | `tests/References/` |
 | `PrefixedSettings`, `PlanMap`, `CouponMap` | Unit | `tests/Settings/` |
 | `SignatureComparison`, `WebhookHeaders`, `WebhookClock` | Unit | `tests/Webhooks/` |
 | `NullBillingProvider`, `AddNullBilling` | Unit | `tests/NullProvider/` |
+| Gateway result model (`GatewayResult<T>`, `GatewayOutcomes`) and `Money` | Unit | `tests/ArturRios.Billing.Gateway.Tests/Results/` |
+| Gateway records with rules (`CardConfirmation`, `SavedMethod`, `NotificationResult`, the request records) | Unit | `tests/ArturRios.Billing.Gateway.Tests/Records/` |
+| `GatewayRequestValidator`, `GatewayErrorCodes` and `GatewayCredentialField` | Unit | `tests/ArturRios.Billing.Gateway.Tests/Validation/` |
 | Enums whose values the requirements fix | Unit | beside the record that uses them |
 
 Deliberately **not** tested: records with no rule of their own (plain data holders such as
 `CheckoutStatus` or `ProviderSubscription`), beyond what another test already exercises, and the XML
-documentation required by FR-CO-07 to FR-CO-12, which is checked in review.
+documentation required by FR-CO-07 to FR-CO-12, FR-GC-10 to FR-GC-12, FR-GC-17, FR-GO-03 to FR-GO-05,
+FR-GO-08, FR-GO-10, FR-GO-11, FR-GO-13 to FR-GO-18, FR-GO-20, FR-GO-21 and FR-GN-04 to FR-GN-08, which is checked in
+review.
+The gateway interfaces have no behaviour of their own here: each gateway package's behaviour is the
+conformance kit's to check.
+
+In the §3 table and §4 tree, `tests/<folder>/` without a project name means
+`tests/ArturRios.Billing.Tests/<folder>/`.
 
 ## 4. Test project layout
 
@@ -58,24 +68,38 @@ the same folder under `tests/`.
 ```
 src/
 ├── ArturRios.Billing.sln
-├── ArturRios.Billing.csproj
-├── IBillingProvider.cs
-├── Results/        BillingResult.cs, BillingOutcomes.cs
-├── Records/        ProviderSubscription.cs, ProviderPurchase.cs, Price.cs, …
-├── Checkout/       CheckoutRequest.cs, CheckoutSession.cs, CheckoutRequestValidator.cs, BillingErrorCodes.cs
-├── References/     ReferenceProof.cs, ReferenceProofOptions.cs
-├── Settings/       PrefixedSettings.cs, PlanMap.cs, CouponMap.cs
-├── Webhooks/       WebhookReading.cs, SignatureComparison.cs, WebhookHeaders.cs, WebhookClock.cs
-└── NullProvider/   NullBillingProvider.cs, NullBillingRegistration.cs
+├── ArturRios.Billing/
+│   ├── ArturRios.Billing.csproj
+│   ├── IBillingProvider.cs
+│   ├── Results/        BillingResult.cs, BillingOutcomes.cs
+│   ├── Records/        ProviderSubscription.cs, ProviderPurchase.cs, Price.cs, PriceAmount.cs, …
+│   ├── Checkout/       CheckoutRequest.cs, CheckoutSession.cs, CheckoutRequestValidator.cs, BillingErrorCodes.cs
+│   ├── References/     ReferenceProof.cs, ReferenceProofOptions.cs
+│   ├── Settings/       PrefixedSettings.cs, PlanMap.cs, CouponMap.cs
+│   ├── Webhooks/       WebhookReading.cs, SignatureComparison.cs, WebhookHeaders.cs, WebhookClock.cs
+│   └── NullProvider/   NullBillingProvider.cs, NullBillingRegistration.cs
+└── ArturRios.Billing.Gateway/
+    ├── ArturRios.Billing.Gateway.csproj
+    ├── IPaymentGateway.cs, ICardGateway.cs, IPixGateway.cs
+    ├── Results/        GatewayResult.cs, GatewayOutcomes.cs, Money.cs
+    ├── Records/        CardEntryRequest.cs, CardEntry.cs, CardConfirmation.cs, SavedMethod.cs, GatewayPayment.cs, …
+    ├── Notifications/  GatewayNotification.cs, NotificationResult.cs, GatewayEvent.cs, …
+    └── Validation/     GatewayRequestValidator.cs, GatewayErrorCodes.cs
 tests/
-├── ArturRios.Billing.Tests.csproj
-├── Results/        BillingResultTests.cs
-├── Records/        CheckoutCancellationTests.cs, PriceTests.cs, …
-├── Checkout/       CheckoutRequestTests.cs, CheckoutRequestValidatorTests.cs
-├── References/     ReferenceProofTests.cs
-├── Settings/       PrefixedSettingsTests.cs, PlanMapTests.cs, CouponMapTests.cs
-├── Webhooks/       SignatureComparisonTests.cs, WebhookHeadersTests.cs, WebhookClockTests.cs
-└── NullProvider/   NullBillingProviderTests.cs
+├── ArturRios.Billing.Tests/
+│   ├── ArturRios.Billing.Tests.csproj
+│   ├── Results/        BillingResultTests.cs
+│   ├── Records/        CheckoutCancellationTests.cs, PriceTests.cs, …
+│   ├── Checkout/       CheckoutRequestTests.cs, CheckoutRequestValidatorTests.cs
+│   ├── References/     ReferenceProofTests.cs
+│   ├── Settings/       PrefixedSettingsTests.cs, PlanMapTests.cs, CouponMapTests.cs
+│   ├── Webhooks/       SignatureComparisonTests.cs, WebhookHeadersTests.cs, WebhookClockTests.cs
+│   └── NullProvider/   NullBillingProviderTests.cs
+└── ArturRios.Billing.Gateway.Tests/
+    ├── ArturRios.Billing.Gateway.Tests.csproj
+    ├── Results/        GatewayResultTests.cs, MoneyTests.cs
+    ├── Records/        CardConfirmationTests.cs, SavedMethodTests.cs, NotificationResultTests.cs, …
+    └── Validation/     GatewayRequestValidatorTests.cs
 ```
 
 ## 5. Naming & structure

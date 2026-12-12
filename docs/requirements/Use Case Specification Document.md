@@ -7,9 +7,10 @@
 This document specifies the use cases for **ArturRios.Billing**. Each use case describes actor
 interactions, preconditions, postconditions, main flows, and alternative/exception flows.
 
-The library is a contract, so its use cases are seen from the code that calls it: an app that codes
-against `IBillingProvider`, and a provider package that implements it with the library's types and
-helpers. Every id in these flows is the provider's own or the app's own; the library mints none (see
+The library is two contracts, so its use cases are seen from the code that calls them: an app that codes
+against `IBillingProvider`, a provider package that implements it with the library's types and helpers,
+and — for `ArturRios.Billing.Gateway` (UC-09 to UC-15) — a billing engine that calls `IPaymentGateway`
+and a gateway package that implements it. Every id in these flows is the provider's own or the app's own; the library mints none (see
 [System Requirements Document](System%20Requirements%20Document.md) §4.0).
 
 ### 1.2 Actors
@@ -20,6 +21,10 @@ helpers. Every id in these flows is the provider's own or the app's own; the lib
 | **Provider package** | `ArturRios.Billing.Paddle`, `.Polar` or `.Stripe`: implements `IBillingProvider` and uses the library's helpers. |
 | **App operator** | Sets the app's provider settings (environment variables) before start-up. |
 | **Payment provider** | Paddle, Polar or Stripe: answers the provider package's calls and sends webhooks, which the app hands to `ReadWebhook`. |
+| **Billing engine** | An app that owns its subscriptions and bills, such as Moneta, and calls `IPaymentGateway` only to move money. |
+| **Gateway package** | `ArturRios.Billing.Stripe.Gateway` (and later Pagar.me, PagBank and PayPal packages): implements `IPaymentGateway` and the method interfaces its company supports. |
+| **Payment company** | The company behind a gateway package: answers its calls and sends notifications, which the engine hands to `ReadNotificationAsync`. |
+| **Customer** | The person paying, in the browser: types the card into the company's own fields, or pays a Pix QR code. |
 
 ### 1.3 Use Case Overview
 
@@ -56,6 +61,16 @@ graph LR
 
     subgraph "Billing off"
         UC08[UC-08: Run with billing off]
+    end
+
+    subgraph "Payment gateway"
+        UC09[UC-09: Describe a gateway and check its credentials]
+        UC10[UC-10: Take a card in the company's fields]
+        UC11[UC-11: Charge a saved method]
+        UC12[UC-12: Start a Pix payment]
+        UC13[UC-13: Refund a payment]
+        UC14[UC-14: Read a payment and remove a saved method]
+        UC15[UC-15: Read a company's notification]
     end
 
     PP --> UC01
@@ -342,6 +357,243 @@ graph LR
 
 ---
 
+### UC-09: Describe a gateway and check its credentials
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-09 |
+| **Name** | Describe a gateway and check its credentials |
+| **Actors** | Billing engine, Gateway package, Payment company |
+| **Description** | A billing engine creates an account's gateway from its stored credentials through the company's factory — or resolves the one registered from settings — learns what it can do — its company, its currencies and the method interfaces it implements — and checks the credentials with the company before relying on them. |
+| **Preconditions** | The engine has registered a gateway package: its factory, or a single gateway from settings. |
+| **Postconditions** | The engine knows the company's name, currencies and capabilities, and whether its credentials work. |
+| **Requirements** | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GC-18 to FR-GC-21, FR-GO-15 |
+
+**Main Flow**
+
+1. The engine reads the factory's `CredentialFields` to ask the account's owner for them, then calls
+   `Create` with the stored credentials; the result is Succeeded with the account's `IPaymentGateway`.
+   (An engine with a single account may resolve the gateway registered from settings instead.)
+2. It reads `Company` (a stable lowercase name) and `Currencies` (upper-case ISO 4217 codes).
+3. It tests the gateway for `ICardGateway`, `IPixGateway` and `IPixAutomaticoGateway`, and offers only
+   the methods the gateway implements.
+4. It calls `CheckCredentialsAsync`.
+5. The company accepts the credentials; the result is Succeeded with true.
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The company refuses the credentials. | Declined, with the company's code. |
+| AF-02 | The company cannot be reached, or answers 5xx. | Unavailable; nothing is thrown. |
+| AF-03 | The engine's own `CancellationToken` is canceled. | `OperationCanceledException`, the only exception a gateway call may end with. |
+| AF-04 | A credential field is missing, empty or malformed. | `Create` answers Declined with `billing.credentials_invalid`, naming the field and never its value, with no call to the company. |
+
+---
+
+### UC-10: Take a card in the company's fields
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-10 |
+| **Name** | Take a card in the company's fields |
+| **Actors** | Billing engine, Gateway package, Customer, Payment company |
+| **Description** | The engine prepares a card entry, the customer types a card into the company's own fields in the browser, and the engine confirms it by the entry token: paying (Pay), paying and saving the card (PayAndSave), or only saving it (Save). |
+| **Preconditions** | The gateway implements `ICardGateway`; the engine knows the amount, currency, mode and its reference. |
+| **Postconditions** | A payment exists at the company, a card is saved there, or both; the engine holds only tokens, brand, last four digits, expiry and issuing country. |
+| **Requirements** | FR-GC-02, FR-GC-09, FR-GC-11, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18, FR-GO-20, FR-GO-21, FR-GN-06 |
+
+**Main Flow**
+
+1. The engine calls `PrepareCardEntryAsync` with the amount (zero in Save mode), the mode, its reference
+   and, for a returning customer, the company's customer token.
+2. The gateway validates the request (FR-GC-15) and answers a `CardEntry`: the company, its public key
+   and the client data.
+3. The engine's page loads the company's browser library with the `CardEntry`; the customer types the
+   card, and the library returns an entry token.
+4. The engine calls `ConfirmCardAsync` with the entry token, the same amount, mode and reference, and its
+   idempotency key.
+5. The gateway reads the card's issuing country from the company, checks it against the currency
+   (BR-37), and asks the company to confirm.
+6. The company confirms; the result is Succeeded with a `CardConfirmation` holding its `ConfirmationId` and
+   the payment (Pay), the payment and the saved method (PayAndSave), or the saved method (Save).
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The amount is zero to pay, or above zero to save. | Declined with `billing.amount_invalid`, before any call. |
+| AF-02 | The currency is not in `Currencies`. | Declined with `billing.currency_not_supported`, before any call. |
+| AF-03 | The reference, the entry token or the idempotency key is missing, or too long. | Declined with the matching `billing.` code, before any call. |
+| AF-04 | The card was issued in Brazil and the currency is not BRL. | Declined with `billing.card_currency_mismatch`; the company is not asked to charge it. |
+| AF-05 | The issuer declines the card. | Declined with the company's code (and the issuer's, in the message). |
+| AF-06 | The company asks for 3-D Secure or another customer step. | NeedsCustomer with the customer action and a pending `CardConfirmation`: its `ConfirmationId`, the payment in the NeedsCustomer state in Pay and PayAndSave, no saved method yet. The page runs the step; the engine then reads the confirmation back with `GetCardConfirmationAsync`, or learns it from the gateway event (PaymentSucceeded or PaymentFailed, MethodSaved or MethodSaveFailed), and gets the saved method from the complete confirmation. |
+| AF-07 | The company cannot be reached, and the gateway knows the request never reached it. | Unavailable with `OutcomeUnknown` false; the engine may retry, or fall back to another company. |
+| AF-08 | The engine sends the same idempotency key again. | The company answers the first confirmation's result; nothing is charged twice. |
+| AF-09 | The call timed out, or the company failed after it may have acted. | Unavailable with `OutcomeUnknown` true; the engine repeats the confirmation with the same idempotency key, waits for the company's event, or finds the payment by its reference (`FindPaymentAsync`, after the package's documented delay), and takes the card nowhere else until it knows. |
+
+---
+
+### UC-11: Charge a saved method
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-11 |
+| **Name** | Charge a saved method |
+| **Actors** | Billing engine, Gateway package, Payment company |
+| **Description** | The engine charges a card saved at the company, with the customer absent, for a renewal or an overdue bill. |
+| **Preconditions** | The engine holds a saved method's token and its customer token at this company. |
+| **Postconditions** | A payment exists at the company, Succeeded or Pending, or the engine knows why not. |
+| **Requirements** | FR-GC-09, FR-GC-11, FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18, FR-GO-20 |
+
+**Main Flow**
+
+1. The engine calls `ChargeSavedMethodAsync` with the method and customer tokens, the amount, its
+   reference and its idempotency key.
+2. The gateway validates the request, then checks the method's issuing country against the currency
+   (BR-37).
+3. The company charges the card off-session.
+4. The result is Succeeded with the payment, Succeeded or Pending.
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The issuer declines the card. | Declined with the company's code; the engine retries on its own schedule, never at another company. |
+| AF-02 | The issuer asks for authentication. | NeedsCustomer with the customer action; the engine asks the customer to pay the bill on-session. |
+| AF-03 | The payment is still Pending. | Succeeded with a Pending payment; a gateway event or `GetPaymentAsync` settles it. |
+| AF-04 | The company cannot be reached, and the gateway knows the request never reached it. | Unavailable with `OutcomeUnknown` false; the engine may retry, or charge the bill's backup method. |
+| AF-05 | A Brazilian card is charged in a currency other than BRL. | Declined with `billing.card_currency_mismatch`, before any charge. |
+| AF-06 | The call timed out, or the company failed after it may have acted. | Unavailable with `OutcomeUnknown` true; the engine settles what happened (the same call with the same idempotency key within the company's key lifetime, the company's event, or `FindPaymentAsync` by its reference) before it charges the backup method or retries under a new key. |
+
+---
+
+### UC-12: Start a Pix payment
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-12 |
+| **Name** | Start a Pix payment |
+| **Actors** | Billing engine, Gateway package, Customer, Payment company |
+| **Description** | The engine starts a Pix payment and shows the customer its QR code and copy-and-paste code; the payment is confirmed later, by a notification. |
+| **Preconditions** | The gateway implements `IPixGateway`; the amount is in BRL. |
+| **Postconditions** | The company holds a Pending Pix payment that expires at the time the engine set. |
+| **Requirements** | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |
+
+**Main Flow**
+
+1. The engine calls `StartPixPaymentAsync` with the amount in BRL, its reference, the expiry and its
+   idempotency key.
+2. The gateway validates the request and asks the company for a Pix payment.
+3. The result is Succeeded with a `PixCharge`: the payment id, the QR code payload, an optional image and
+   the expiry.
+4. The customer pays in their bank app; the company sends a notification, read as PaymentSucceeded
+   (UC-15).
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The amount is not in BRL. | Declined with `billing.pix_currency_invalid`, before any call. |
+| AF-02 | The expiry has already passed. | Declined with the company's code. |
+| AF-03 | The customer never pays. | The company expires the payment; a notification reads as PaymentFailed. |
+| AF-04 | The company cannot be reached. | Unavailable. |
+| AF-05 | The engine needs a recurring Pix (Pix Automático) instead. | *(later release)* A gateway implementing `IPixAutomaticoGateway` starts a mandate with `StartPixMandateAsync`; the customer approves it in their bank app, and the engine charges the mandate as a saved method (UC-11). |
+---
+
+### UC-13: Refund a payment
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-13 |
+| **Name** | Refund a payment |
+| **Actors** | Billing engine, Gateway package, Payment company |
+| **Description** | The engine refunds a payment, whole or in part. |
+| **Preconditions** | The engine holds the company's payment id. |
+| **Postconditions** | The company holds a refund, Pending or Succeeded. |
+| **Requirements** | FR-GC-15, FR-GO-11, FR-GO-12, FR-GO-17 |
+
+**Main Flow**
+
+1. The engine calls `RefundAsync` with the payment id, the amount and its idempotency key.
+2. The gateway validates the request and asks the company to refund.
+3. The result is Succeeded with the `GatewayRefund`, Pending or Succeeded; a notification settles a
+   Pending one.
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The amount is more than is left to refund. | Declined with the company's code. |
+| AF-02 | The amount is zero. | Declined with `billing.amount_invalid`, before any call. |
+| AF-03 | The refund later fails at the company. | A notification reads as RefundFailed. |
+| AF-04 | The company cannot be reached. | Unavailable; the engine retries with the same idempotency key. |
+
+---
+
+### UC-14: Read a payment and remove a saved method
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-14 |
+| **Name** | Read a payment and remove a saved method |
+| **Actors** | Billing engine, Gateway package, Payment company |
+| **Description** | The engine reads a payment's current state, before retrying it or when a notification is late, and removes a saved method at the company when the customer removes it or their data is erased. |
+| **Preconditions** | The engine holds the payment id, or the method's token. |
+| **Postconditions** | The engine knows the payment's state, or the method no longer exists at the company. |
+| **Requirements** | FR-GO-13, FR-GO-14, FR-GO-20 |
+
+**Main Flow**
+
+1. The engine calls `GetPaymentAsync` with the payment id; the result is Succeeded with the payment and
+   its state.
+2. The engine calls `RemoveSavedMethodAsync` with the method's token; the result is Succeeded with true.
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The company does not know the payment id. | Declined with the company's code. |
+| AF-02 | The company no longer holds the method. | Succeeded with false. |
+| AF-03 | The company cannot be reached. | Unavailable. |
+| AF-04 | The engine holds only its reference, after an unknown outcome. | `FindPaymentAsync` answers the payment the company holds under that reference, or null; a null before the package's documented delay settles nothing. |
+
+---
+
+### UC-15: Read a company's notification
+
+| Field | Value |
+| --- | --- |
+| **ID** | UC-15 |
+| **Name** | Read a company's notification |
+| **Actors** | Payment company, Billing engine, Gateway package |
+| **Description** | The engine hands a notification it received to the gateway, which verifies it against `now` and reads it as one neutral event, without acting on it. |
+| **Preconditions** | The engine received a request at the account's notification address. |
+| **Postconditions** | The engine holds one verified event to apply at most once, or knows the request was refused or ignored. |
+| **Requirements** | FR-GN-01 to FR-GN-08 |
+
+**Main Flow**
+
+1. The engine builds a `GatewayNotification` from the request's headers (with `WebhookHeaders.From`) and
+   body.
+2. It calls `ReadNotificationAsync` with the notification and `now`.
+3. The gateway verifies the signature within its tolerance of `now`, then parses the body.
+4. The result is Accepted with a `GatewayEvent`: the company's event id, its type, the object's id, the
+   engine's reference on that object, and when it occurred.
+5. The engine applies the event once, by its event id.
+
+**Alternative Flows**
+
+| ID | Condition | Outcome |
+| --- | --- | --- |
+| AF-01 | The signature is missing, malformed, wrong or outside the tolerance. | Refused; the body is not parsed. |
+| AF-02 | The notification verifies but is of a kind the contract does not map. | Ignored. |
+| AF-03 | The company signs nothing and cannot be reached to read the object back. | Unavailable; the engine answers so the company resends. |
+| AF-04 | The company sends the same event again. | Accepted again with the same event id; the engine applies it once. |
+| AF-05 | The notification is about a dispute. | Accepted with a Dispute event naming the disputed payment, the dispute's id in `DisputeId` (BR-46). |
+
+---
+
 ## 3. Use Case — Requirements Traceability
 
 | Use Case | Requirements |
@@ -354,6 +606,13 @@ graph LR
 | UC-06: Read a coupon map | FR-SE-15 to FR-SE-18 |
 | UC-07: Authenticate webhooks safely | FR-WH-01 to FR-WH-06 |
 | UC-08: Run with billing off | FR-NB-01 to FR-NB-05 |
+| UC-09: Describe a gateway and check its credentials | FR-GC-01, FR-GC-04 to FR-GC-13, FR-GC-18 to FR-GC-21, FR-GO-15 |
+| UC-10: Take a card in the company's fields | FR-GC-02, FR-GC-09, FR-GC-11, FR-GC-14 to FR-GC-17, FR-GO-01 to FR-GO-07, FR-GO-09, FR-GO-17, FR-GO-18, FR-GO-20, FR-GO-21, FR-GN-06 |
+| UC-11: Charge a saved method | FR-GC-09, FR-GC-11, FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18, FR-GO-20 |
+| UC-12: Start a Pix payment | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |
+| UC-13: Refund a payment | FR-GC-15, FR-GO-11, FR-GO-12, FR-GO-17 |
+| UC-14: Read a payment and remove a saved method | FR-GO-13, FR-GO-14, FR-GO-20 |
+| UC-15: Read a company's notification | FR-GN-01 to FR-GN-08 |
 
 ---
 
@@ -406,3 +665,25 @@ stateDiagram-v2
 
 `Unknown` is not a lifecycle state: it is reported for any status a provider does not document, with
 the raw status kept.
+
+### 4.3 Gateway Payment Lifecycle
+
+The company holds the payment; the gateway reports its state, and the engine decides what it means for
+its own bill.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : charge or confirmation accepted, not settled
+    [*] --> Succeeded : charged at once
+    [*] --> NeedsCustomer : company asks for a customer step
+    Pending --> Succeeded : company settles it
+    Pending --> Failed : declined or expired (Pix)
+    NeedsCustomer --> Succeeded : customer completed the step
+    NeedsCustomer --> Failed : customer failed or abandoned it
+    Pending --> Canceled : canceled at the company
+    Succeeded --> [*]
+    Failed --> [*]
+    Canceled --> [*]
+```
+
+A refund is Pending, then Succeeded or Failed; it never changes the payment's own state.
