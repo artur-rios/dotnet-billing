@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `IPaymentGateway.GetSavedMethodAsync` reads a saved method as the company holds it now, so an engine can take a
+  card's new expiry or number after a MethodUpdated event (FR-GO-22): Succeeded with the `SavedMethod`, Declined with
+  the company's code for a method the company no longer holds, or Unavailable.
+
+### Upgrading from 0.1.x
+
+- A gateway package implements `GetSavedMethodAsync`; nothing changes for an engine that does not call it.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

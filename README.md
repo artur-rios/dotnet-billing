@@ -207,7 +207,7 @@ view.
 | [#13](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/13) | UC-11 — Charge a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#14](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/14) | UC-12 — Start a Pix payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#15](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/15) | UC-13 — Refund a payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
-| [#16](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/16) | UC-14 — Read a payment and remove a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
+| [#16](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/16) | UC-14 — Read a payment, read and remove a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#17](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/17) | UC-15 — Read a company's notification | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 
 ## Contributing
