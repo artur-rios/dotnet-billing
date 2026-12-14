@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - `IPaymentGateway.GetSavedMethodAsync` reads a saved method as the company holds it now, so an engine can take a
@@ -92,5 +94,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   carries the company's event id, its `GatewayEventTypes` type, the object it names, the engine's reference and
   when it occurred, with the dispute's id on Dispute events only.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.1.0...develop
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.2.0...develop
+[0.2.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.1.0...0.2.0
 [0.1.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/src/tag/0.1.0
