@@ -113,6 +113,18 @@ public interface IPaymentGateway
     Task<GatewayResult<GatewayPayment?>> FindPaymentAsync(string reference, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads a saved method as the company holds it now, such as after a <see cref="GatewayEventTypes.MethodUpdated"/>
+    /// event, when the company has given the card a new expiry or number.
+    /// </summary>
+    /// <param name="methodToken">The company's token for the saved method.</param>
+    /// <param name="cancellationToken">The caller's token; cancelling it is the only way the call throws.</param>
+    /// <returns>
+    /// Succeeded with the method, its card details as the company holds them now; Declined with the company's code when
+    /// the company does not know the token or no longer holds the method; or Unavailable.
+    /// </returns>
+    Task<GatewayResult<SavedMethod>> GetSavedMethodAsync(string methodToken, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Removes a saved method at the company, such as when the customer removes it or their data is erased.
     /// </summary>
     /// <param name="methodToken">The company's token for the saved method.</param>

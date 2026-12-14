@@ -265,6 +265,7 @@ graph LR
 | FR-GO-19 | **(later release)** The system shall define `PixMandateRequest` and `PixMandate` with the fields of §4.8, and document on `StartPixMandateAsync` that it starts a Pix Automático authorization the customer approves in their bank app, after which the mandate is charged through `ChargeSavedMethodAsync` with the mandate as the saved method. |
 | FR-GO-20 | The system shall document on `FindPaymentAsync` that it answers Succeeded with the payment the company holds under the engine's reference, the latest when there are several, or Succeeded with null when it holds none; and that a package documents how soon after a request the company can find it by reference, before which a null answer settles nothing. |
 | FR-GO-21 | The system shall document on `ICardGateway.GetCardConfirmationAsync` that it reads a card confirmation by its `ConfirmationId`: Succeeded with the complete `CardConfirmation` (FR-GO-05) once the customer's step succeeded; NeedsCustomer with the customer action while it is still open; Declined with the company's code when it failed; and Declined with the company's code for an id the company does not know. |
+| FR-GO-22 | The system shall document on `GetSavedMethodAsync` that it reads a saved method as the company holds it now, such as after a MethodUpdated event: Succeeded with the `SavedMethod` (FR-GO-07), its card details as the company holds them; and Declined with the company's code for a token the company does not know or a method it no longer holds. |
 
 ### 3.10 Gateway Notifications (GN)
 
@@ -540,6 +541,7 @@ erDiagram
 | `IPaymentGateway` | `RefundAsync(RefundRequest, CancellationToken)` → `GatewayResult<GatewayRefund>` | Refunds a payment, whole or in part. | FR-GO-11 |
 | `IPaymentGateway` | `GetPaymentAsync(string paymentId, CancellationToken)` → `GatewayResult<GatewayPayment>` | Reads a payment's state. | FR-GO-13 |
 | `IPaymentGateway` | `FindPaymentAsync(string reference, CancellationToken)` → `GatewayResult<GatewayPayment?>` | Finds the payment the company holds under the engine's reference. | FR-GO-20 |
+| `IPaymentGateway` | `GetSavedMethodAsync(string methodToken, CancellationToken)` → `GatewayResult<SavedMethod>` | Reads a saved method as the company holds it now. | FR-GO-22 |
 | `IPaymentGateway` | `RemoveSavedMethodAsync(string methodToken, CancellationToken)` → `GatewayResult<bool>` | Removes a saved method at the company. | FR-GO-14 |
 | `IPaymentGateway` | `ReadNotificationAsync(GatewayNotification, DateTimeOffset now, CancellationToken)` → `NotificationResult` | Verifies and reads a company notification. | FR-GN-04 to FR-GN-08 |
 | `ICardGateway` | `PrepareCardEntryAsync(CardEntryRequest, CancellationToken)` → `GatewayResult<CardEntry>` | What the browser needs for the company's card fields. | FR-GO-04 |
@@ -636,7 +638,7 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
 | F-07 Billing off | FR-NB-01 through FR-NB-05 |
-| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-21, FR-GN-01 through FR-GN-08 |
+| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-22, FR-GN-01 through FR-GN-08 |
 | F-09 Prices in several currencies | FR-SS-13 through FR-SS-15 |
 
 | Area | Code |

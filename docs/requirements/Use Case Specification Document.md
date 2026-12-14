@@ -535,23 +535,25 @@ graph LR
 
 ---
 
-### UC-14: Read a payment and remove a saved method
+### UC-14: Read a payment, read and remove a saved method
 
 | Field | Value |
 | --- | --- |
 | **ID** | UC-14 |
-| **Name** | Read a payment and remove a saved method |
+| **Name** | Read a payment, read and remove a saved method |
 | **Actors** | Billing engine, Gateway package, Payment company |
-| **Description** | The engine reads a payment's current state, before retrying it or when a notification is late, and removes a saved method at the company when the customer removes it or their data is erased. |
+| **Description** | The engine reads a payment's current state, before retrying it or when a notification is late; reads a saved method's card details again when the company reports it updated; and removes a saved method at the company when the customer removes it or their data is erased. |
 | **Preconditions** | The engine holds the payment id, or the method's token. |
-| **Postconditions** | The engine knows the payment's state, or the method no longer exists at the company. |
-| **Requirements** | FR-GO-13, FR-GO-14, FR-GO-20 |
+| **Postconditions** | The engine knows the payment's state or the method's current card details, or the method no longer exists at the company. |
+| **Requirements** | FR-GO-13, FR-GO-14, FR-GO-20, FR-GO-22 |
 
 **Main Flow**
 
 1. The engine calls `GetPaymentAsync` with the payment id; the result is Succeeded with the payment and
    its state.
 2. The engine calls `RemoveSavedMethodAsync` with the method's token; the result is Succeeded with true.
+3. After a MethodUpdated event, the engine calls `GetSavedMethodAsync` with the method's token; the result is
+   Succeeded with the method and its card details as the company holds them now.
 
 **Alternative Flows**
 
@@ -561,6 +563,7 @@ graph LR
 | AF-02 | The company no longer holds the method. | Succeeded with false. |
 | AF-03 | The company cannot be reached. | Unavailable. |
 | AF-04 | The engine holds only its reference, after an unknown outcome. | `FindPaymentAsync` answers the payment the company holds under that reference, or null; a null before the package's documented delay settles nothing. |
+| AF-05 | The company no longer holds the method the engine reads. | Declined with the company's code. |
 
 ---
 
@@ -615,7 +618,7 @@ graph LR
 | UC-11: Charge a saved method | FR-GC-09, FR-GC-11, FR-GC-15, FR-GC-16, FR-GO-06, FR-GO-08 to FR-GO-10, FR-GO-17, FR-GO-18, FR-GO-20 |
 | UC-12: Start a Pix payment | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |
 | UC-13: Refund a payment | FR-GC-15, FR-GO-11, FR-GO-12, FR-GO-17 |
-| UC-14: Read a payment and remove a saved method | FR-GO-13, FR-GO-14, FR-GO-20 |
+| UC-14: Read a payment, read and remove a saved method | FR-GO-13, FR-GO-14, FR-GO-20, FR-GO-22 |
 | UC-15: Read a company's notification | FR-GN-01 to FR-GN-08 |
 
 ---

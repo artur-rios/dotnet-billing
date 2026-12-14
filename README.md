@@ -14,8 +14,9 @@ The provider contract is an extraction, not a new design: its starting point is 
 (`heimdall-api`, branch `develop`, commit `fe19831e`), made app-neutral and extended with what the
 next apps need.
 
-> **Status:** `0.1.0`, the first release, is on nuget.org: the provider contract and the payment-gateway
-> contract are complete (M-01 to M-04). The provider and gateway packages build on them.
+> **Status:** `0.2.0` is on nuget.org: the provider contract and the payment-gateway contract are
+> complete (M-01 to M-04), and a gateway reads a saved method back at its company. The provider and
+> gateway packages build on them.
 
 ## What it does
 
@@ -207,7 +208,7 @@ view.
 | [#13](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/13) | UC-11 — Charge a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#14](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/14) | UC-12 — Start a Pix payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#15](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/15) | UC-13 — Refund a payment | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
-| [#16](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/16) | UC-14 — Read a payment and remove a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
+| [#16](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/16) | UC-14 — Read a payment, read and remove a saved method | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 | [#17](https://git.techcraftsmen.net/artur-rios/dotnet-billing/issues/17) | UC-15 — Read a company's notification | [Use Case Specification](docs/requirements/Use%20Case%20Specification%20Document.md) | done |
 
 ## Contributing
