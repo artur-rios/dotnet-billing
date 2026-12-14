@@ -41,6 +41,8 @@ public class IPaymentGatewayTests
                 $"{typeof(CancellationToken)})",
                 $"{typeof(Task<GatewayResult<GatewayPayment>>)} FindPaymentAsync({typeof(string)}, " +
                 $"{typeof(CancellationToken)})",
+                $"{typeof(Task<GatewayResult<SavedMethod>>)} GetSavedMethodAsync({typeof(string)}, " +
+                $"{typeof(CancellationToken)})",
                 $"{typeof(Task<GatewayResult<bool>>)} RemoveSavedMethodAsync({typeof(string)}, " +
                 $"{typeof(CancellationToken)})",
                 $"{typeof(Task<NotificationResult>)} ReadNotificationAsync({typeof(GatewayNotification)}, " +
