@@ -577,7 +577,7 @@ graph LR
 | **Description** | The engine hands a notification it received to the gateway, which verifies it against `now` and reads it as one neutral event, without acting on it. |
 | **Preconditions** | The engine received a request at the account's notification address. |
 | **Postconditions** | The engine holds one verified event to apply at most once, or knows the request was refused or ignored. |
-| **Requirements** | FR-GN-01 to FR-GN-08 |
+| **Requirements** | FR-GN-01 to FR-GN-09 |
 
 **Main Flow**
 
@@ -597,7 +597,7 @@ graph LR
 | AF-02 | The notification verifies but is of a kind the contract does not map. | Ignored. |
 | AF-03 | The company signs nothing and cannot be reached to read the object back. | Unavailable; the engine answers so the company resends. |
 | AF-04 | The company sends the same event again. | Accepted again with the same event id; the engine applies it once. |
-| AF-05 | The notification is about a dispute. | Accepted with a Dispute event naming the disputed payment, the dispute's id in `DisputeId` (BR-46). |
+| AF-05 | The notification is about a dispute. | Accepted with a Dispute event naming the disputed payment, the dispute's id in `DisputeId` (BR-46), and, on DisputeClosed, how it ended in `DisputeOutcome`: Won or Lost (FR-GN-09). |
 
 ---
 
@@ -619,7 +619,7 @@ graph LR
 | UC-12: Start a Pix payment | FR-GC-02, FR-GC-03, FR-GC-15, FR-GO-16, FR-GO-17, FR-GO-18, FR-GO-19 |
 | UC-13: Refund a payment | FR-GC-15, FR-GO-11, FR-GO-12, FR-GO-17 |
 | UC-14: Read a payment, read and remove a saved method | FR-GO-13, FR-GO-14, FR-GO-20, FR-GO-22 |
-| UC-15: Read a company's notification | FR-GN-01 to FR-GN-08 |
+| UC-15: Read a company's notification | FR-GN-01 to FR-GN-09 |
 
 ---
 

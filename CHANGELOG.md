@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `GatewayEvent.DisputeOutcome` and `GatewayDisputeOutcomes` (Won, Lost): a DisputeClosed event says how the dispute
+  ended, so an engine can act on a lost one, such as suspending the subscription it was paid for (FR-GN-09). The
+  constructor takes it as its last, optional argument.
+
+### Upgrading from 0.2.x
+
+- A gateway package passes the outcome when it creates a DisputeClosed event: creating one without it, or another
+  event with one, throws `ArgumentException`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
