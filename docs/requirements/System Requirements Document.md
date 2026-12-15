@@ -279,6 +279,7 @@ graph LR
 | FR-GN-06 | The system shall document that an Accepted event carries the company's own event id, the id of the object it names, the reference the engine set on that object when there is one, and the time the company says it occurred; and that the object is, by type, the payment (Payment events), the refund (Refund events), the disputed payment, with the dispute's id in `DisputeId` (Dispute events), the card confirmation's `ConfirmationId` (MethodSaved, MethodSaveFailed), or the saved method's token (MethodUpdated, MethodRemoved) (BR-46). |
 | FR-GN-07 | The system shall document that a company which signs nothing is verified by reading the named object back from the company, and that a reading that cannot reach the company answers Unavailable, so the engine is asked again. |
 | FR-GN-08 | The system shall document on `ReadNotificationAsync` that it never acts on a notification. |
+| FR-GN-09 | The system shall define `GatewayDisputeOutcomes` with exactly the values Won and Lost, and require a DisputeClosed event to carry how the dispute ended in `DisputeOutcome`, which no other event carries; creating an event that breaks this shall throw `ArgumentException`. |
 
 ---
 
@@ -472,6 +473,7 @@ erDiagram
 | GatewayEvent | Type | GatewayEventTypes | required | What happened. |
 | GatewayEvent | ObjectId | string | required | The object it names, by type (FR-GN-06): a payment, a refund, the disputed payment, a card confirmation or a saved method. |
 | GatewayEvent | DisputeId | string? | set on Dispute events only | The company's dispute id. |
+| GatewayEvent | DisputeOutcome | GatewayDisputeOutcomes? | set on DisputeClosed events only | How the dispute ended: Won when the seller keeps the money, Lost when it went back to the customer's bank. |
 | GatewayEvent | Reference | string? | optional | The reference the engine set on that object. |
 | GatewayEvent | OccurredAt | DateTimeOffset | required | When the company says it occurred. |
 
@@ -565,7 +567,7 @@ erDiagram
 | `RefundRequest`, `GatewayRefund`, `GatewayRefundStates` | Refunds. | FR-GO-11, FR-GO-12 |
 | `PixChargeRequest`, `PixCharge` | Pix payments. | FR-GO-16 |
 | `PixMandateRequest`, `PixMandate` *(later release)* | Pix Automático authorizations. | FR-GO-19 |
-| `GatewayNotification`, `NotificationResult`, `NotificationOutcomes`, `GatewayEvent`, `GatewayEventTypes` | Notifications. | FR-GN-01 to FR-GN-03 |
+| `GatewayNotification`, `NotificationResult`, `NotificationOutcomes`, `GatewayEvent`, `GatewayEventTypes`, `GatewayDisputeOutcomes` | Notifications. | FR-GN-01 to FR-GN-03, FR-GN-09 |
 
 ---
 
@@ -638,7 +640,7 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
 | F-07 Billing off | FR-NB-01 through FR-NB-05 |
-| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-22, FR-GN-01 through FR-GN-08 |
+| F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-22, FR-GN-01 through FR-GN-09 |
 | F-09 Prices in several currencies | FR-SS-13 through FR-SS-15 |
 
 | Area | Code |
@@ -701,7 +703,7 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | BR-43 | FR-GC-12 |
 | BR-44 | FR-SE-01, FR-SE-04 |
 | BR-45 | FR-GC-18, FR-GC-19, FR-GC-20, FR-GC-21 |
-| BR-46 | FR-GN-03, FR-GN-06 |
+| BR-46 | FR-GN-03, FR-GN-06, FR-GN-09 |
 | BR-47 | FR-CO-13, FR-CO-14 |
 | BR-48 | FR-CK-19, FR-CK-20 |
 | BR-49 | FR-SS-17 |

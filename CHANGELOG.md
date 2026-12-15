@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- `GatewayEvent.DisputeOutcome` and `GatewayDisputeOutcomes` (Won, Lost): a DisputeClosed event says how the dispute
+  ended, so an engine can act on a lost one, such as suspending the subscription it was paid for (FR-GN-09). The
+  constructor takes it as its last, optional argument.
+
+### Upgrading from 0.2.x
+
+- A gateway package passes the outcome when it creates a DisputeClosed event: creating one without it, or another
+  event with one, throws `ArgumentException`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
@@ -94,6 +107,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   carries the company's event id, its `GatewayEventTypes` type, the object it names, the engine's reference and
   when it occurred, with the dispute's id on Dispute events only.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.2.0...develop
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.3.0...develop
+[0.3.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.2.0...0.3.0
 [0.2.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.1.0...0.2.0
 [0.1.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/src/tag/0.1.0
