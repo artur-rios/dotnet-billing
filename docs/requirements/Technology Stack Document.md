@@ -33,7 +33,7 @@ upgrades; an upgrade changes this document in the same pull request.
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Runtime / framework | **.NET 10** | The package targets `net10.0`, like every `ArturRios.*` library. |
-| SDK | **.NET SDK `10.0.404`** | The version the yggdrasil CI image pins (`mcr.microsoft.com/dotnet/sdk:10.0.404`); locally, the SDK in `~/.dotnet`. |
+| SDK | **.NET SDK `10.0.405`** | The version the yggdrasil CI image pins (`mcr.microsoft.com/dotnet/sdk:10.0.405`); locally, the SDK in `~/.dotnet`. |
 | Language | **C#, `LangVersion` `latest`** | Tracks the newest language version the SDK supports. |
 | Language features | Nullable reference types, implicit usings, XML documentation file generated | Project-wide, in both library projects and both test projects. |
 
@@ -74,9 +74,9 @@ canonical list of the tools and versions.
 | --- | --- | --- | --- |
 | Test framework | **xUnit v3** (`xunit.v3.mtp-off`) | `4.0.4` | Every test; `[Trait("Category", "Unit")]` on every test class. |
 | Test runner adapter | **xunit.runner.visualstudio** | `4.0.2` | Runs the xUnit v3 tests under `dotnet test`. |
-| Test SDK | **Microsoft.NET.Test.Sdk** | `18.12.0` | The `dotnet test` host. |
+| Test SDK | **Microsoft.NET.Test.Sdk** | `18.13.0` | The `dotnet test` host. |
 | Coverage collection | **coverlet.collector** | `10.1.1` | `--collect:"XPlat Code Coverage"` in `ci/coverage.sh`. |
-| Coverage report | **ReportGenerator** (`dotnet-reportgenerator-globaltool`) | `5.6.0` | The HTML report the docs site serves at `/coverage-report/`. |
+| Coverage report | **ReportGenerator** (`dotnet-reportgenerator-globaltool`) | `5.6.5` | The HTML report the docs site serves at `/coverage-report/`. |
 | Test doubles | Hand-written fakes | — | A fake `IBillingProvider`, a fake `IPaymentGateway` for the validator's tests, and a dictionary-backed settings reader; no mocking library. The reusable fake gateway for engines lives in `ArturRios.Billing.Testing`. |
 
 ---
@@ -85,10 +85,10 @@ canonical list of the tools and versions.
 
 | Concern | Technology | Version | How it is used |
 | --- | --- | --- | --- |
-| Static site generator | **Hugo** (image `hugomods/hugo:debian-node-lts`) | `0.165.0` | Builds the site under `docs/`, as `dotnet-jwt` does. |
-| Theme | **Docsy** (`@docsy/theme`) | `0.18.1` | The site's theme. |
+| Static site generator | **Hugo** (the extended release, downloaded by version and checksum in the `Dockerfile`) | `0.173.2` | Builds the site under `docs/`, as `dotnet-jwt` does. |
+| Theme | **Docsy** (`@docsy/theme`) | `0.19.0` | The site's theme. |
 | Sass compiler | **sass-embedded** | `1.108.2` | Dart Sass, which Docsy needs, put on `PATH` from `docs/node_modules/.bin`. |
-| Node | Node LTS | latest LTS at implementation time | Installs the site's npm dependencies. |
+| Node | Node LTS (image `node:26.15.1-bookworm`) | `26.15.1` | Installs the site's npm dependencies. |
 
 ---
 
@@ -97,7 +97,7 @@ canonical list of the tools and versions.
 | Concern | Technology | Version | How it is used |
 | --- | --- | --- | --- |
 | CI | **Jenkins**, driven by the owner's **yggdrasil** catalog | — | Runs the checks of `yggdrasil.yml` on every pull request and the publish step on a version tag. |
-| CI image | `mcr.microsoft.com/dotnet/sdk` | `10.0.404` | The image every .NET check runs in. |
+| CI image | `mcr.microsoft.com/dotnet/sdk` | `10.0.405` | The image every .NET check runs in. |
 | Package feed | **nuget.org** | — | Where `ArturRios.Billing` and `ArturRios.Billing.Gateway` are published, from `0.1.0`, at one version. |
 | Dependency updates | **Renovate**, extending `artur-rios/yggdrasil//renovate/default` | — | Proposes version upgrades as pull requests. |
 
@@ -108,20 +108,20 @@ canonical list of the tools and versions.
 | Category | Package / Tool | Version |
 | --- | --- | --- |
 | Platform | .NET (`net10.0`) | `10` |
-| SDK | .NET SDK | `10.0.404` |
+| SDK | .NET SDK | `10.0.405` |
 | Language | C# | `latest` |
 | Library | Microsoft.Extensions.DependencyInjection.Abstractions | `10.0.16` |
 | Library | System.Security.Cryptography (base class library) | ships with .NET 10 |
 | Testing | xunit.v3.mtp-off | `4.0.4` |
 | Testing | xunit.runner.visualstudio | `4.0.2` |
-| Testing | Microsoft.NET.Test.Sdk | `18.12.0` |
+| Testing | Microsoft.NET.Test.Sdk | `18.13.0` |
 | Testing | coverlet.collector | `10.1.1` |
-| Testing | ReportGenerator | `5.6.0` |
-| Docs | Hugo | `0.165.0` |
-| Docs | Docsy | `0.18.1` |
+| Testing | ReportGenerator | `5.6.5` |
+| Docs | Hugo | `0.173.2` |
+| Docs | Docsy | `0.19.0` |
 | Docs | sass-embedded | `1.108.2` |
-| Docs | Node | latest LTS at implementation time |
+| Docs | Node | `26.15.1` |
 | CI | Jenkins + yggdrasil | — |
-| CI | mcr.microsoft.com/dotnet/sdk image | `10.0.404` |
+| CI | mcr.microsoft.com/dotnet/sdk image | `10.0.405` |
 | Delivery | nuget.org | — |
 | Maintenance | Renovate | — |
