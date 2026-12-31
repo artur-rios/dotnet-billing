@@ -14,9 +14,10 @@ The provider contract is an extraction, not a new design: its starting point is 
 (`heimdall-api`, branch `develop`, commit `fe19831e`), made app-neutral and extended with what the
 next apps need.
 
-> **Status:** `0.3.0` is on nuget.org: the provider contract and the payment-gateway contract are
+> **Status:** `0.4.0` is on nuget.org: the provider contract and the payment-gateway contract are
 > complete (M-01 to M-04); a gateway reads a saved method back at its company and says how a closed
-> dispute ended. The provider and gateway packages build on them.
+> dispute ended, and a plan map lists its provider ids. The provider and gateway packages build on
+> them.
 
 ## What it does
 

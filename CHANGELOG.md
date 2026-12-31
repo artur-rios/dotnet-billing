@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- `PlanMap.ProviderIds`: every provider id the map holds, each once, in the setting's order (a plan's monthly id,
+  then its yearly id), as a read-only list (FR-SE-19). A provider package can now ask its provider for exactly the
+  prices the app sells, and name a mapped id its provider no longer lists; until now the map could only look an id
+  up.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
@@ -107,7 +116,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   carries the company's event id, its `GatewayEventTypes` type, the object it names, the engine's reference and
   when it occurred, with the dispute's id on Dispute events only.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.3.0...develop
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.4.0...develop
+[0.4.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.3.0...0.4.0
 [0.3.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.2.0...0.3.0
 [0.2.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/compare/0.1.0...0.2.0
 [0.1.0]: https://git.techcraftsmen.net/artur-rios/dotnet-billing/src/tag/0.1.0

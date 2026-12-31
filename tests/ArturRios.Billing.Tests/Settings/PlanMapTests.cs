@@ -188,6 +188,61 @@ public class PlanMapTests
         Assert.Null(map.Find(null!));
     }
 
+    [Fact]
+    public void GivenPlansAndProducts_WhenTheProviderIdsAreListed_ThenEveryIdIsThereInTheSettingsOrder()
+    {
+        // Arrange
+        var map = PlanMap.Parse("pro:pri_m:pri_y, ebook:pri_e, Team:pri_tm:pri_ty", Setting);
+
+        // Act
+        var ids = map.ProviderIds;
+
+        // Assert
+        Assert.Equal(["pri_m", "pri_y", "pri_e", "pri_tm", "pri_ty"], ids);
+    }
+
+    [Fact]
+    public void GivenAMap_WhenEachListedProviderIdIsLookedUp_ThenEachGivesItsEntryAndItsEntryGivesItBack()
+    {
+        // Arrange
+        var map = PlanMap.Parse("pro:pri_m:pri_y, ebook:pri_e", Setting);
+
+        // Act and Assert
+        Assert.All(map.ProviderIds, id =>
+        {
+            var entry = map.Find(id);
+            Assert.NotNull(entry);
+            Assert.Equal(id, map.IdFor(entry.Code, entry.Cycle));
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" , ,")]
+    public void GivenAnEmptyOrUnsetSetting_WhenTheProviderIdsAreListed_ThenThereAreNone(string? value)
+    {
+        // Act
+        var map = PlanMap.Parse(value, Setting);
+
+        // Assert
+        Assert.Empty(map.ProviderIds);
+    }
+
+    [Fact]
+    public void GivenTheListedProviderIds_WhenACallerTriesToChangeThem_ThenTheMapKeepsItsOwn()
+    {
+        // Arrange
+        var map = PlanMap.Parse("pro:pri_m:pri_y", Setting);
+        var list = Assert.IsAssignableFrom<IList<string>>(map.ProviderIds);
+
+        // Act and Assert
+        Assert.Throws<NotSupportedException>(() => list.Add("pri_other"));
+        Assert.Throws<NotSupportedException>(() => list[0] = "pri_other");
+        Assert.Equal(["pri_m", "pri_y"], map.ProviderIds);
+        Assert.Same(map.ProviderIds, map.ProviderIds);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

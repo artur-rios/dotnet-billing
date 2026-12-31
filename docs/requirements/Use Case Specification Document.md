@@ -246,10 +246,10 @@ graph LR
 | **ID** | UC-05 |
 | **Name** | Read a plan map |
 | **Actors** | Provider package, App operator |
-| **Description** | A provider package reads the one setting that maps each plan code and cycle, and each one-off product code, to its provider id, and looks codes and ids up both ways. |
+| **Description** | A provider package reads the one setting that maps each plan code and cycle, and each one-off product code, to its provider id, looks codes and ids up both ways, and lists the ids. |
 | **Preconditions** | The app operator has set the plan map setting. |
 | **Postconditions** | The provider package holds a `PlanMap` in which every code and every provider id appears once. |
-| **Requirements** | FR-SE-07, FR-SE-08, FR-SE-09, FR-SE-10, FR-SE-11, FR-SE-12, FR-SE-13, FR-SE-14 |
+| **Requirements** | FR-SE-07, FR-SE-08, FR-SE-09, FR-SE-10, FR-SE-11, FR-SE-12, FR-SE-13, FR-SE-14, FR-SE-19 |
 
 **Main Flow**
 
@@ -258,6 +258,7 @@ graph LR
 3. The map holds `pro` monthly → `pri_m`, `pro` yearly → `pri_y`, and the product `ebook` → `pri_e`.
 4. Opening a checkout, the provider package asks the map for the id of a code and cycle.
 5. Reading an event, it asks the map for the code and cycle of a provider id.
+6. Reading prices, it asks the map for every provider id it holds, to ask the provider for exactly those.
 
 **Alternative Flows**
 
@@ -609,7 +610,7 @@ graph LR
 | UC-02: Validate a checkout request | FR-CK-01 to FR-CK-20 |
 | UC-03: Sign and verify a reference | FR-RF-01 to FR-RF-09 |
 | UC-04: Read settings under a prefix | FR-SE-01 to FR-SE-06 |
-| UC-05: Read a plan map | FR-SE-07 to FR-SE-14 |
+| UC-05: Read a plan map | FR-SE-07 to FR-SE-14, FR-SE-19 |
 | UC-06: Read a coupon map | FR-SE-15 to FR-SE-18 |
 | UC-07: Authenticate webhooks safely | FR-WH-01 to FR-WH-06 |
 | UC-08: Run with billing off | FR-NB-01 to FR-NB-05 |
