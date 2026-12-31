@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `PlanMap.ProviderIds`: every provider id the map holds, each once, in the setting's order (a plan's monthly id,
+  then its yearly id), as a read-only list (FR-SE-19). A provider package can now ask its provider for exactly the
+  prices the app sells, and name a mapped id its provider no longer lists; until now the map could only look an id
+  up.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
