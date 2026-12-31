@@ -14,11 +14,20 @@ public sealed class PlanMap
     private readonly Dictionary<PlanMapEntry, string> _ids;
     private readonly Dictionary<string, PlanMapEntry> _entries;
 
-    private PlanMap(Dictionary<PlanMapEntry, string> ids, Dictionary<string, PlanMapEntry> entries)
+    private PlanMap(
+        Dictionary<PlanMapEntry, string> ids, Dictionary<string, PlanMapEntry> entries, List<string> providerIds)
     {
         _ids = ids;
         _entries = entries;
+        ProviderIds = providerIds.AsReadOnly();
     }
+
+    /// <summary>
+    /// Every provider id the map holds, each once, in the setting's order: a plan's monthly id, then its yearly id.
+    /// A provider package lists them to ask its provider for exactly the prices the app sells, and
+    /// <see cref="Find"/> gives what each stands for. The list is read-only and empty for an empty map.
+    /// </summary>
+    public IReadOnlyList<string> ProviderIds { get; }
 
     /// <summary>Reads a plan map setting.</summary>
     /// <param name="value">The setting's value; null or empty gives an empty map.</param>
@@ -38,6 +47,7 @@ public sealed class PlanMap
         Guard.NotBlank(settingName, nameof(settingName));
         var ids = new Dictionary<PlanMapEntry, string>();
         var entries = new Dictionary<string, PlanMapEntry>(StringComparer.Ordinal);
+        var providerIds = new List<string>();
         var codes = new HashSet<string>(StringComparer.Ordinal);
         var planCodes = new List<string>();
 
@@ -71,7 +81,7 @@ public sealed class PlanMap
             CheckPlanCodes(settingName, planCodes, requiredPlanCodes);
         }
 
-        return new PlanMap(ids, entries);
+        return new PlanMap(ids, entries, providerIds);
 
         void Add(PlanMapEntry entry, string id)
         {
@@ -81,6 +91,7 @@ public sealed class PlanMap
             }
 
             ids[entry] = id;
+            providerIds.Add(id);
         }
     }
 

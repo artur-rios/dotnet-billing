@@ -192,6 +192,7 @@ graph LR
 | FR-SE-16 | `CouponMap.Parse` shall fail with a start-up failure naming the code, or the provider id, that appears more than once. |
 | FR-SE-17 | `CouponMap` shall return the provider discount id of a coupon code, and null when it holds none. |
 | FR-SE-18 | An empty or unset coupon map setting shall give an empty `CouponMap`. |
+| FR-SE-19 | `PlanMap` shall list every provider id it holds, each once, in the setting's order, as a read-only list. |
 
 ### 3.6 Webhook Helpers
 
@@ -522,7 +523,7 @@ erDiagram
 | `BillingErrorCodes` | The `billing.` constants | FR-CK-15, FR-CK-16 |
 | `ReferenceProof`, `ReferenceProofOptions` | `Sign`, `Verifies`, `Fields`, `ReadVerified` | FR-RF-01 to FR-RF-09 |
 | `PrefixedSettings` | `Required`, `Optional`, `Invalid` | FR-SE-01 to FR-SE-06 |
-| `PlanMap` | `Parse`, `IdFor`, `Find` | FR-SE-07 to FR-SE-14 |
+| `PlanMap` | `Parse`, `IdFor`, `Find`, `ProviderIds` | FR-SE-07 to FR-SE-14, FR-SE-19 |
 | `CouponMap` | `Parse`, `IdFor` | FR-SE-15 to FR-SE-18 |
 | `SignatureComparison` | `FixedTimeEquals`, `FixedTimeEqualsHex` | FR-WH-01, FR-WH-02 |
 | `WebhookHeaders` | `From` | FR-WH-03, FR-WH-04 |
@@ -637,7 +638,7 @@ a checkout's cancel reports Canceled, AlreadyExpired, AlreadyPaid or NotCancelab
 | F-02 Neutral states and records | FR-SS-01 through FR-SS-17 |
 | F-03 Checkout requests | FR-CK-01 through FR-CK-20 |
 | F-04 Signed references | FR-RF-01 through FR-RF-09 |
-| F-05 Provider settings and maps | FR-SE-01 through FR-SE-18 |
+| F-05 Provider settings and maps | FR-SE-01 through FR-SE-19 |
 | F-06 Webhook authentication helpers | FR-WH-01 through FR-WH-06 |
 | F-07 Billing off | FR-NB-01 through FR-NB-05 |
 | F-08 Payment-gateway contract | FR-GC-01 through FR-GC-21, FR-GO-01 through FR-GO-22, FR-GN-01 through FR-GN-09 |
